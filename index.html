@@ -301,7 +301,6 @@ const shadows = [[0,7,5],[7,12,9],[12,20,15],[20,40,27],[40,999,48]].flatMap(([a
 const roadW = ['match', ['get', 'class'], ['motorway','trunk','primary'], 17, 'secondary', 14, 'tertiary', 12, ['minor','busway'], 9, 'service', 4, 2.2];
 const roadWidth = ['interpolate', ['exponential', 2], ['zoom'], 13, ['*', roadW, px(1)(13)], 20, ['*', roadW, px(1)(20)]];
 const lineGeo = L => ({type:'Feature', properties:{}, geometry:{type:'LineString', coordinates: L.pts.map(p => ll(...p))}});
-const busGeo = () => ({type: 'FeatureCollection', features: BUSKEYS.map(k => lineGeo(LINES[k]))});
 const wideScreen = () => innerWidth >= 760;
 const pad = () => { const d = $('dots').getBoundingClientRect(); return wideScreen() ? {left: 0, top: 60, right: innerWidth > 1000 ? 240 : 0, bottom: 0} : {left: 0, top: Math.min(d.bottom + 50, innerHeight*.45), right: 0, bottom: $('sheet').hidden ? 0 : Math.min($('sheet').offsetHeight, innerHeight*.4)}; };
 const VIEWS = { all: {center: [innerWidth >= 760 ? -0.1680 : -0.1690, 51.5342], zoom: 15.75, pitch: 58, bearing: -28}, tube: {center: [SJW[1]+.0002, SJW[0]], zoom: 17.1, pitch: 63, bearing: 24}, bus: {center: [-0.1657, 51.53345], zoom: 17.5, pitch: 60, bearing: -22}, sjwbus: {center: [-0.1737, 51.5339], zoom: 17.4, pitch: 56, bearing: -60} };
@@ -348,7 +347,7 @@ const daylight = (t = Date.now()) => {
   const {alt, az} = sunAt(t); let i = 0; while (i < SKY.length - 2 && alt > SKY[i+1][0]) i++;
   const A = SKY[i], B = SKY[i+1], f = Math.max(0, Math.min(1, (alt - A[0])/(B[0] - A[0]))), c = Object.fromEntries(Object.keys(A[1]).map(k => [k, mix(A[1][k], B[1][k], f)])), [lightI, hemiI, sunI, win] = [2,3,4,5].map(k => mix(A[k], B[k], f));
   document.body.classList.toggle('night', alt < -3);
-  if (lamps) { const a = az*Math.PI/180, h = Math.max(15, alt)*Math.PI/180; lamps.hemi.color.set(c.hemi); lamps.hemi.intensity = hemiI; lamps.sun.color.set(c.sun); lamps.sun.intensity = sunI; lamps.sun.position.set(Math.sin(a)*Math.cos(h)*100, Math.cos(a)*Math.cos(h)*100, Math.sin(h)*100); lamps.glass.emissiveIntensity = win; }
+  if (lamps) { const a = az*Math.PI/180, h = Math.max(15, alt)*Math.PI/180; lamps.hemi.color.set(c.hemi); lamps.hemi.intensity = hemiI; lamps.sun.color.set(c.sun); lamps.sun.intensity = sunI; lamps.sun.position.set(Math.sin(a)*Math.cos(h)*100, Math.cos(a)*Math.cos(h)*100, Math.sin(h)*100); lamps.glass.emissiveIntensity = win; lamps.hemi2.copy(lamps.hemi); lamps.sun2.copy(lamps.sun); }
   if (map && map.getLayer && map.getLayer('build')) {
     const P = (l, k, v) => map.setPaintProperty(l, k, v), long = Math.min(2.4, 1/Math.tan(Math.max(alt, 1)*Math.PI/180)), dx = -Math.sin(az*Math.PI/180)*long, dy = Math.cos(az*Math.PI/180)*long, on = Math.max(0, Math.min(1, alt/3));
     P('bg','background-color',c.bg); P('green','fill-color',c.green); P('park','fill-color',c.green); P('water','fill-color',c.water); P('road','line-color',c.road); P('names','text-color',c.text); P('names','text-halo-color',c.halo); P('build','fill-extrusion-color',c.build);
@@ -372,7 +371,8 @@ const scene3d = () => {
   const T = THREE, scene = new T.Scene(), cam = new T.Camera(), mat = (c, o) => new T.MeshStandardMaterial({color: c, roughness: .6, ...o});
   const hemi = new T.HemisphereLight(0xffffff, 0x9a9288, .85); scene.add(hemi); const sun = new T.DirectionalLight(0xfff1dc, 1); sun.position.set(-60, -45, 80); scene.add(sun);
   const box = (g, m, l, w, h, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(l, w, h), m); b.position.set(x, y, z); g.add(b); return b; };
-  lamps = {hemi, sun};
+  const top = new T.Scene(), hemi2 = hemi.clone(), sun2 = sun.clone(); top.add(hemi2, sun2);   // buses and their routes: drawn last, over the track
+  lamps = {hemi, sun, hemi2, sun2};
   /* raised track */
   const L = LINES.south, base = {...L, off: 0}, H = L.H;
   const strip = (o, w, z0, z1, m) => { // ribbon with sides, o metres to the side
@@ -392,8 +392,11 @@ const scene3d = () => {
   /* GAIL's */
   const gq = xy(GAILS.lat, GAILS.lon); tags.push([gailTag = tag('shop', "GAIL's", `<span class="cup">${ICON.cup}</span>`), ...gq, 14, 1800]);
   /* bus stops */
-  let busStops = new T.Group(), busTags = []; const red = mat(0xdc241f), post = mat(0x3b4046), pane = mat(0xd8dde0, {transparent: true, opacity: .55});
+  let busStops = new T.Group(), busTags = [], routeLines = null; const routeMat = new T.MeshBasicMaterial({color: new T.Color(0xc92f2a).convertSRGBToLinear(), side: T.DoubleSide}); const red = mat(0xdc241f), post = mat(0x3b4046), pane = mat(0xd8dde0, {transparent: true, opacity: .55});
   const buildStops = () => { scene.remove(busStops); busTags.forEach(t => t[0].remove()); busStops = new T.Group(); busTags = []; scene.add(busStops);
+    if (routeLines) { routeLines.traverse(m => m.geometry && m.geometry.dispose()); top.remove(routeLines); } routeLines = new T.Group(); top.add(routeLines);
+    for (const k of BUSKEYS) { const L = LINES[k], v = []; for (let i = 1; i < L.pts.length; i++) { const [ax, ay] = L.pts[i-1], [bx, by] = L.pts[i]; if (Math.hypot(ax, ay) > 5500) continue; const l = Math.hypot(bx-ax, by-ay) || 1, nx = (by-ay)/l*1.9, ny = -(bx-ax)/l*1.9, ex = (bx-ax)/l*1.4, ey = (by-ay)/l*1.4; const q = [[ax+nx-ex, ay+ny-ey], [ax-nx-ex, ay-ny-ey], [bx-nx+ex, by-ny+ey], [bx+nx+ex, by+ny+ey]]; for (const c of [0,2,1,0,3,2]) v.push(q[c][0], q[c][1], .3); }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); const m = new T.Mesh(g, routeMat); m.frustumCulled = false; routeLines.add(m); }
     const had = new Set(); for (const k of BUSKEYS) { const L = LINES[k]; L.nodes.forEach((n, i) => { const q = along(L, L.stopS[i]), id = Math.round(n[1]*4e3) + ',' + Math.round(n[2]*4e3); if (had.has(id) || Math.hypot(q.x, q.y) > 5500) return; had.add(id); const g = new T.Group(), main = i === L.e; g.position.set(q.x - Math.sin(q.h)*9, q.y + Math.cos(q.h)*9, 0); g.rotation.z = q.h;
       box(g, post, .5, .5, 7, 0, 0, 3.5); box(g, red, 2.4, .5, 2.4, 0, 0, 7.6); if (main) { box(g, red, 12, 4, .6, -9, 1, 6); box(g, pane, 12, .3, 4.6, -9, 2.8, 3); } busStops.add(g);
       if (main && k === 's13') busTags.push([sjwTag, q.x, q.y, 4, 1800]); else if (k === 'baker' || k === 's13' && L.grp === 'sjwbus') busTags.push(main ? [stopTag, q.x, q.y, 4, 0] : [tag('lesser', tidy(n[0])), q.x, q.y, 8, 750]); }); } $('labels').append(stopTag, sjwTag); };
@@ -402,7 +405,6 @@ const scene3d = () => {
   /* vehicles: x forward, z up */
   const W = {silver: mat(0xeef0f2, {roughness: .4}), roof: mat(0xb9c0c6, {roughness: .45}), glass: mat(0x23282e, {roughness: .2}), red: mat(0xdc241f, {roughness: .45}), blue: mat(0x1c3f94), dark: mat(0x2a2d31), lamp: new T.MeshBasicMaterial({color: 0xfffbe6}), tail: new T.MeshBasicMaterial({color: 0xff3020}), white: mat(0xffffff)};
   W.glass.emissive = new T.Color(0xffcf7a); lamps.glass = W.glass;
-  const ghost = new T.MeshBasicMaterial({color: 0xef8a83, depthFunc: T.GreaterDepth, depthWrite: false});   // shows a bus through buildings
   const hull = (w, h, arch, len, m) => { const s = new T.Shape(); s.moveTo(-w/2, 0); s.lineTo(w/2, 0); s.lineTo(w/2, h-arch); s.bezierCurveTo(w/2, h-arch*.2, w/4, h, 0, h); s.bezierCurveTo(-w/4, h, -w/2, h-arch*.2, -w/2, h-arch); s.closePath();
     const g = new T.ExtrudeGeometry(s, {depth: len, bevelEnabled: false, curveSegments: 6}); g.translate(0, 0, -len/2); g.applyMatrix4(new T.Matrix4().makeBasis(new T.Vector3(0,1,0), new T.Vector3(0,0,1), new T.Vector3(1,0,0))); return new T.Mesh(g, m); };
   const carLen = 18.5, car = end => { const g = new T.Group(), b = hull(2.63, 2.75, 1, 17.1, W.silver); b.position.z = .35; g.add(b); const r = hull(1.9, .5, .4, 17, W.roof); r.position.z = 2.72; g.add(r);
@@ -412,12 +414,12 @@ const scene3d = () => {
     return g; };
   const make = kind => { const g = new T.Group(); g.cars = [];
     if (kind === 'tube') for (let i = 0; i < 7; i++) { const c = car(i === 0 ? 1 : i === 6 ? -1 : 0); c.scale.setScalar(1.8); g.cars.push(c); g.add(c); }
-    else { const c = new T.Group(), b = hull(2.5, 4, .5, 10.8, W.red); b.position.z = .4; c.add(b); const gh = new T.Mesh(b.geometry, ghost); gh.position.z = .4; gh.renderOrder = -1; c.add(gh);
+    else { const c = new T.Group(), b = hull(2.5, 4, .5, 10.8, W.red); b.position.z = .4; c.add(b);
       for (const y of [-1.26, 1.26]) { box(c, W.glass, 9.4, .06, .85, 0, y, 1.95); box(c, W.glass, 10, .06, .8, 0, y, 3.45); for (const x of [-3.2, 3.4]) { const w = new T.Mesh(new T.CylinderGeometry(.52, .52, .3, 16), W.dark); w.position.set(x, y*.93, .52); c.add(w); } }
       box(c, W.glass, .08, 2.2, 1.25, 5.4, 0, 1.85); box(c, W.glass, .08, 2.2, .85, 5.4, 0, 3.55); box(c, W.dark, .1, 1.7, .4, 5.42, 0, 2.8); box(c, W.white, 7.5, 1.5, .06, -.3, 0, 4.42);
       for (const y of [-.9, .9]) { box(c, W.lamp, .1, .4, .25, 5.43, y, .9); box(c, W.tail, .1, .3, .3, -5.43, y, 1.1); }
       c.scale.setScalar(2.5); g.cars.push(c); g.add(c); }
-    scene.add(g); return g; };
+    (kind === 'tube' ? scene : top).add(g); return g; };
   const live = new Map(), proj = new T.Matrix4(), v4 = new T.Vector4(); let renderer, lastT = performance.now();
   const update = () => { const t = performance.now(), dt = Math.min(1, (t - lastT)/1000), now = Date.now(); lastT = t;
     for (const [k, v] of veh) {
@@ -433,7 +435,7 @@ const scene3d = () => {
       const q = along(L, w.s); o.x = q.x; o.y = q.y; o.z = L.H + (L.kind === 'tube' ? 5 : 9);
       if (follow && k === sel && t > flying) map.setCenter(ll(q.x, q.y));
     }
-    for (const [k, o] of live) if (!veh.has(k)) { o.g.traverse(m => m.geometry && m.geometry.dispose()); scene.remove(o.g); o.el.remove(); live.delete(k); } };
+    for (const [k, o] of live) if (!veh.has(k)) { o.g.traverse(m => m.geometry && m.geometry.dispose()); o.g.removeFromParent(); o.el.remove(); live.delete(k); } };
   const place = (el, x, y, z, max) => { v4.set(x, y, z, 1).applyMatrix4(proj); const c = map.getContainer(), sx = (v4.x/v4.w+1)/2*c.clientWidth, sy = (1-v4.y/v4.w)/2*c.clientHeight;
     const on = v4.w > 0 && sx > -80 && sx < c.clientWidth+80 && sy > 40 && sy < c.clientHeight+60 && (!max || Math.hypot(x - camAt[0], y - camAt[1]) < max); el.style.display = on ? '' : 'none'; el.sx = sx; el.sy = sy; if (on) el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`; };
   let camAt = [0, 0];
@@ -441,16 +443,16 @@ const scene3d = () => {
   return {id: 'live', type: 'custom', renderingMode: '3d',
     onAdd(m, gl) { renderer = new T.WebGLRenderer({canvas: m.getCanvas(), context: gl, antialias: true}); renderer.autoClear = false; renderer.outputEncoding = T.sRGBEncoding;
       const o = maplibregl.MercatorCoordinate.fromLngLat([O[1], O[0]], 0), k = o.meterInMercatorCoordinateUnits(); this.local = new T.Matrix4().makeTranslation(o.x, o.y, o.z).scale(new T.Vector3(k, -k, k)); },
-    render(gl, matrix) { update(); proj.fromArray(matrix).multiply(this.local); cam.projectionMatrix.copy(proj); cam.projectionMatrixInverse.copy(proj).invert(); renderer.resetState(); renderer.render(scene, cam);
+    render(gl, matrix) { update(); proj.fromArray(matrix).multiply(this.local); cam.projectionMatrix.copy(proj); cam.projectionMatrixInverse.copy(proj).invert(); renderer.resetState(); renderer.render(scene, cam); renderer.clearDepth(); renderer.render(top, cam);
       const c = map.getCenter(); camAt = xy(c.lat, c.lng);
-      const firsts = ['tube','bus','sjwbus'].flatMap(g => soon(g).slice(0, 2)).map(v => v.key), grow = 2.5*Math.max(1, Math.min(2.6, 2**(17 - map.getZoom())));
+      const firsts = ['bus','sjwbus','tube'].flatMap(g => soon(g).slice(0, 2)).map(v => v.key), grow = 2.5*Math.max(1, Math.min(2.6, 2**(17 - map.getZoom())));
       /* markers: trains and buses first, then stop icons, then names; anything that would overlap is left out */
       const taken = [], hits = b => taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]), far = (x, y) => Math.hypot(x - camAt[0], y - camAt[1]);
       const box = (el, w, h, up = 0) => [el.sx - w/2, el.sy - up - h, el.sx + w/2, el.sy - up], show = (el, on) => { el.style.display = on ? '' : 'none'; };
       spots = [];
-      for (const [rank, k, o] of [...live].filter(([, o]) => o.g.visible).map(([k, o]) => [k === sel ? -2e6 : firsts.includes(k) ? -1e6 : far(o.x, o.y), k, o]).sort((a, b) => a[0] - b[0])) {
+      for (const [rank, k, o] of [...live].filter(([, o]) => o.g.visible).map(([k, o]) => [k === sel ? -2e6 : (firsts.includes(k) ? -1e6 : 0) + (LINES[veh.get(k)?.dir]?.kind === 'tube' ? 5e5 : 0) + far(o.x, o.y), k, o]).sort((a, b) => a[0] - b[0])) {
         if (veh.get(k)?.stops) o.g.cars[0].scale.setScalar(grow);
-        o.el.hidden = false; o.el.classList.toggle('sel', k === sel); o.el.style.zIndex = k === sel ? 4 : 3; place(o.el, o.x, o.y, o.z, 0); if (o.el.style.display === 'none') continue;
+        o.el.hidden = false; o.el.classList.toggle('sel', k === sel); o.el.style.zIndex = k === sel ? 5 : LINES[veh.get(k)?.dir]?.kind === 'tube' ? 3 : 4; place(o.el, o.x, o.y, o.z, 0); if (o.el.style.display === 'none') continue;
         const b = box(o.el, LINES[veh.get(k)?.dir]?.kind === 'tube' ? 30 : 56, 28); if (rank > -2e6 && hits(b)) { show(o.el, false); continue; } taken.push(b); spots.push([o.el.sx, o.el.sy - 16, k]); }
       const all = [...tags, ...busTags].map(t => [t[0].icon ? 0 : 1, t]).sort((a, b) => a[0] - b[0] || far(a[1][1], a[1][2]) - far(b[1][1], b[1][2])), shown = [];
       for (const [, [el, x, y, z, max]] of all) { if (!el.icon && !names) { show(el, false); continue; } place(el, x, y, z, max); if (el.style.display === 'none') continue;
@@ -464,7 +466,7 @@ try {
   map = new maplibregl.Map({container: 'map', ...tilt({...v0, zoom: v0.zoom - out('all')}), maxPitch: 72, minZoom: 12.5, maxZoom: 19.5, antialias: true, attributionControl: false, maxBounds: [[-0.25, 51.48], [-0.06, 51.58]],
     style: {version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
       sources: {omt: {type: 'vector', url: 'https://tiles.openfreemap.org/planet'},
-        track: {type: 'geojson', data: lineGeo(LINES.south)}, bus: {type: 'geojson', data: busGeo()}},
+        track: {type: 'geojson', data: lineGeo(LINES.south)}},
       light: {anchor: 'map', position: [1.4, 225, 45], color: '#fff6e8', intensity: .42},
       layers: [
         {id: 'bg', type: 'background', paint: {'background-color': '#aaa299'}},
@@ -472,7 +474,6 @@ try {
         {id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: {'fill-color': '#a3aa8b'}},
         {id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: {'fill-color': '#a9c3cf'}},
         {id: 'road', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['in', ['get', 'class'], ['literal', ['rail','transit','ferry']]]], ['!=', ['get', 'brunnel'], 'tunnel']], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#e3e0da', 'line-width': roadWidth}},
-        {id: 'busline', type: 'line', source: 'bus', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#dc241f', 'line-opacity': .5, 'line-width': wide(4)}},
         ...shadows,
         {id: 'trackshade', type: 'line', source: 'track', paint: {'line-color': '#5c6069', 'line-opacity': .5, 'line-width': wide(15), 'line-translate': shift(27, -21)}},
         {id: 'names', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 15, layout: {'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name'], ''], 'text-font': ['Noto Sans Regular'], 'text-size': 12.5}, paint: {'text-color': '#4c4a47', 'text-halo-color': '#e3e0da', 'text-halo-width': 1.4}},
@@ -519,7 +520,7 @@ document.addEventListener('visibilitychange', () => document.hidden || load());
 const routes = Promise.allSettled(Object.entries(BUSDIR).map(([k, dir]) => { const m = k.match(/^(\d+)(.+)$/); return get(`/Line/${m[1]}/Route/Sequence/${m[2]}?excludeCrowding=true`).then(d => [dir, d]); })).then(all => {
   for (const x of all) if (x.status === 'fulfilled') try { roadLine(LINES[x.value[0]], x.value[1]); } catch (e) { console.warn(e); }
   for (const v of veh.values()) if (v.stops) v.stops = demo ? demoStops(v.dir, v.eta) : [];
-  if (rebuild) rebuild(); const src = map && map.style && map.getSource('bus'); if (src) src.setData(busGeo()); });
+  if (rebuild) rebuild(); });
 if (location.hash === '#demo') startDemo(); else { loadStatus(); load(); routes.then(load); }
 }
 </script>
