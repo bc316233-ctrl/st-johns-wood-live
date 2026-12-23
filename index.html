@@ -51,6 +51,11 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
 .ctl button{min-height:44px;padding:0 16px;border-radius:14px;background:var(--sheet);color:var(--ink);font-weight:600;box-shadow:0 2px 14px #0003;white-space:nowrap}
 #dots.shut{background:none;box-shadow:none;padding:0;height:0;border-width:0}#dots.shut>div:first-child{display:none}#dots.shut .ctl{top:0;right:0}
 body.night{--sheet:#1d212b;--ink:#eceae4;--soft:#a9aeb8;--line:#3a404d;--tube:#7a838a;background:#171b28}
+.mk{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:#8a1f5c;color:#fff;box-shadow:0 0 0 1.5px #fff,0 1px 4px #0006}.theatre.sel .mk{box-shadow:0 0 0 3px #ffb01f}
+.theatre .nm{font-size:13px;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.bd.stage{background:#8a1f5c}
+.show{padding:9px 0;border-top:1px solid var(--line)}.show b{display:block;font-weight:600}.show span{font-size:14px;color:var(--soft)}
+#stage[aria-pressed=true]{background:#8a1f5c;color:#fff}
 /* sheet */
 #sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;background:var(--sheet);border-radius:24px 24px 0 0;box-shadow:0 -4px 24px #0003;padding:14px 18px max(14px,env(safe-area-inset-bottom));max-height:62%;overflow:auto}
 h1,h2{margin:0;font:400 20px/1.15 "Hammersmith One","Hanken Grotesk",sans-serif}
@@ -64,7 +69,7 @@ h1,h2{margin:0;font:400 20px/1.15 "Hammersmith One","Hanken Grotesk",sans-serif}
 .row .n small{font-size:15px;margin-left:4px}
 .row .now{color:var(--bus)}
 button.row:hover b{text-decoration:underline;text-underline-offset:3px}
-a.row{color:inherit;text-decoration:none}.row .go{background:var(--ink);color:#fff;font-weight:600;padding:9px 14px;border-radius:99px;white-space:nowrap}
+a.row{color:inherit;text-decoration:none}.row .go{background:var(--ink);color:var(--sheet);font-weight:600;padding:9px 14px;border-radius:99px;white-space:nowrap}
 section+section{margin-top:14px}
 #foot{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--soft)}
 #warn{margin:0;padding:10px 13px;border-radius:12px;background:var(--ink);color:var(--sheet);font-size:14.5px}
@@ -82,7 +87,7 @@ li span{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-to
 @media(min-width:760px){#sheet{left:16px;right:auto;bottom:16px;width:390px;border-radius:24px;max-height:calc(100% - 110px)}#bar{left:16px;top:16px}}
 @media(min-width:760px) and (max-width:959px){#dots{top:84px;width:calc(100vw - 440px)}}
 @media(max-width:759px){#dots{left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 62px);width:auto;max-width:430px;padding:5px 7px;border-width:4px}#sheet{max-height:46%}.row{min-height:50px;padding:4px 0}.hd .bd{width:34px;height:34px;font-size:13px}h1,h2{font-size:18px}.row .n{font-size:27px}section+section{margin-top:8px}}
-@media(max-width:420px){#bar{gap:0}#bar button{padding:0 7px;font-size:14px}#bar #north{width:36px}}
+@media(max-width:420px){.ctl{gap:6px}.ctl button{padding:0 11px;font-size:14.5px}#bar{gap:0}#bar button{padding:0 7px;font-size:14px}#bar #north{width:36px}}
 .maplibregl-ctrl-attrib{font-size:11px}
 </style>
 </head>
@@ -97,7 +102,7 @@ li span{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-to
   <button id="names" title="Station and stop names">Names off</button>
   <button id="north" aria-label="Turn map to face north"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l5 10H7z" fill="#dc241f"/><path d="M12 22l5-10H7z" fill="#8d9298"/></svg></button>
 </nav>
-<section id="dots" aria-label="Departure board"><div><canvas aria-hidden="true"></canvas><div id="rows"></div></div><div class="ctl"><button id="fold" aria-expanded="true">Hide times</button><button id="above">Bird's eye view</button></div></section>
+<section id="dots" aria-label="Departure board"><div><canvas aria-hidden="true"></canvas><div id="rows"></div></div><div class="ctl"><button id="stage" aria-pressed="false">Theatres</button><button id="fold" aria-expanded="true">Hide times</button><button id="above">Bird's eye view</button></div></section>
 <main id="sheet" hidden><p id="warn" role="status"></p><div id="body"></div></main>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -254,6 +259,77 @@ const gails = (now = Date.now()) => {
   return a.m < a.h[0] ? {open: false, text: 'opens ' + hm(a.h[0])} : a.m < a.h[1] ? {open: true, text: 'until ' + hm(a.h[1])} : {open: false, text: 'opens ' + hm(at(now + 864e5).h[0]) + ' tomorrow'};
 };
 
+/* ---------- theatres: listings checked 23 Dec 2026 ----------
+   One line each: name|lat|lon|show;starts;booking until|...  Dates are YYMMDD. A blank start means it is already running. */
+const PLAYS = `Adelphi Theatre|51.51008|-0.12289|The Lives of Others;;270109|Dracula;270116;|Billy Elliot the Musical;270212;
+Aldwych Theatre|51.512948|-0.118634|Sinatra: The Musical;;270410|Nanny McPhee the Musical;271106;
+Ambassadors Theatre|51.51292|-0.12785|Paranormal Activity;;270605
+Apollo Theatre|51.511472|-0.133417|Derren Brown: Only Human;;270130|Potted Panto;;270103|Nerdy Prudes Must Die;270206;|Murder in the Cathedral;270311;
+Apollo Victoria Theatre|51.4956|-0.1427|Wicked;;271211
+Arts Theatre|51.511944|-0.1275
+Barbican Theatre|51.5202|-0.0938|Hamlet Hail to the Thief;;270123|Death Note: The Musical;270323;|Fiddler on the Roof;270610;
+Bridge Theatre|51.5041|-0.0776|Pride The Musical;;270508|Ivanov;270727;271016
+Cambridge Theatre|51.51364|-0.12653|Matilda the Musical;;270905
+Criterion Theatre|51.5098|-0.1341|Titanique;;270103|Redcliffe;270128;
+Dominion Theatre|51.516556|-0.130139|The Devil Wears Prada;;270925
+Donmar Warehouse|51.513944|-0.125861|The King's Ransom;;270206|No Man's Land;270213;270410
+Duchess Theatre|51.51226|-0.11957|The Play That Goes Wrong;;280130
+Fortune Theatre|51.513|-0.121|Operation Mincemeat;;270918
+Garrick Theatre|51.51|-0.127778|One Day: The Musical;;270425
+Gielgud Theatre|51.511667|-0.133056|Oliver!;;280109
+Gillian Lynne Theatre|51.515278|-0.1225|My Neighbour Totoro;;270103|The Traitors: Acts of Betrayal;270511;
+Harold Pinter Theatre|51.509444|-0.131667|The Cherry Orchard;;270109|The Guilty;270118;|Four Dogs and a Bone;270414;
+His Majesty's Theatre|51.5081|-0.132|The Phantom of the Opera;;271002
+London Coliseum|51.509722|-0.126389|The Nutcracker (English National Ballet);;270110|Romeo & Juliet;270114;|La traviata;270203;
+London Palladium|51.5146|-0.1405|Cinderella;;270110|Blue Man Group;270216;
+Lyceum Theatre|51.511556|-0.11975|The Lion King;;271219
+Lyric Theatre|51.5114|-0.1336|Hadestown;;271212|Room on the Broom;;270103
+National Theatre|51.5071|-0.1141|The Jungle Book (Olivier);;270206|Cloud 9 (Lyttelton);;270113|The Rise and Fall of Little Voice (Dorfman);;270123|Samira (Dorfman);270204;
+Noël Coward Theatre|51.511111|-0.127222|Into the Woods;;270109|August: Osage County;270120;|Amadeus;270417;
+Novello Theatre|51.512306|-0.11925|Mamma Mia!;;271002
+Old Vic|51.5022|-0.1096|A Christmas Carol;;270109|Henry V;270127;
+Palace Theatre|51.513056|-0.129722|Harry Potter and the Cursed Child;;270905
+Peacock Theatre|51.514444|-0.118056|The Snowman;;270103
+Phoenix Theatre|51.514444|-0.129556|Stranger Things: The First Shadow;;261223|The Popinjay Cavalier;270301;
+Piccadilly Theatre|51.510611|-0.134194|Moulin Rouge! The Musical;;270703
+Playhouse Theatre|51.506944|-0.123611|Cabaret;;280401
+Prince Edward Theatre|51.513611|-0.130833|Beetlejuice The Musical;;270102|Dirty Dancing;270119;|Miss Saigon;270513;
+Prince of Wales Theatre|51.510222|-0.132083|The Book of Mormon;;270417
+Royal Court Theatre|51.4926|-0.1565|Monument;;270123|Purpose;270116;|We're Gonna Kill Billy;270218;
+Royal Opera House|51.5131|-0.1228|The Magic Flute;;270217|Landmarks: Unmissable Ashton;270125;
+Sadler's Wells|51.529444|-0.106111|Matthew Bourne's Cinderella;;270117|Sharon Eyal: Delay the Sadness;270204;
+Savoy Theatre|51.5101|-0.1209|Paddington The Musical;;280625
+Shaftesbury Theatre|51.516111|-0.125833|Avenue Q;;270103|The Notebook The Musical;270310;
+Shakespeare's Globe|51.508056|-0.097222|Pinocchio;;270103|A Midsummer Night's Dream;270304;
+@sohoplace|51.51569|-0.13059|The Legend of Georgia McBride;270202;
+Sondheim Theatre|51.511944|-0.132778|Les Misérables;;271002
+St Martin's Theatre|51.512778|-0.1275|The Mousetrap;;270717|The Smartest Giant in Town;;270103
+Theatre Royal Drury Lane|51.513056|-0.120278|Jesus Christ Superstar;;270109|The Greatest Showman;270414;
+Theatre Royal Haymarket|51.5086|-0.1314|Bill Bailey: Vaudevillean;;270206|Peppa Pig's Big Family Show!;;270103|Little Dancer;270215;|The History Boys;270410;
+Tom Stoppard Theatre|51.51|-0.1275|Rent;;270904
+Trafalgar Theatre|51.5066|-0.1275|Oh, Mary!;;270605
+Vaudeville Theatre|51.510556|-0.1225|Six;;271128
+Victoria Palace Theatre|51.496944|-0.1425|Hamilton;;271002
+Wyndham's Theatre|51.511111|-0.128222|Christmas Carol Goes Wrong;;270123|John Proctor Is the Villain;270202;
+Young Vic|51.50323|-0.10748|Eurotrash;;270107|La Distance;270122;270213|dissent;270305;270424`.split('\n').map(l => { const [n, lat, lon, ...sh] = l.split('|'), iso = d => d && '20' + d.replace(/(..)(..)(..)/, '$1-$2-$3'); return {n, lat: +lat, lon: +lon, shows: sh.map(x => { const [t, a, b] = x.split(';'); return {t, from: iso(a), to: iso(b)}; })}; });
+const today = () => new Date().toLocaleDateString('en-CA', {timeZone: 'Europe/London'});
+const nice = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+const onNow = (P, d = today()) => { const a = P.shows.filter(x => (!x.from || x.from <= d) && (x.to ? x.to >= d : x.from && !P.shows.some(y => y.from > x.from && y.from <= d)))   // no end date: runs until the next show opens
+   ; return a.length ? a : P.wiki ? [P.wiki] : []; };
+const comingUp = (P, d = today()) => P.shows.filter(x => x.from && x.from > d);
+let theatres = false, play = null, wikiAsked = false;
+/* when a listed run has ended and nothing follows it, look at Wikipedia's current table of West End shows */
+const askWiki = async () => {
+  if (wikiAsked || PLAYS.every(P => onNow(P).length)) return; wikiAsked = true;
+  try {
+    const d = await (await fetch('https://en.wikipedia.org/w/api.php?action=parse&page=West_End_theatre&prop=text&format=json&formatversion=2&origin=*', {signal: AbortSignal.timeout(15000)})).json();
+    const doc = new DOMParser().parseFromString(d.parse.text, 'text/html'), clean = c => c ? c.textContent.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim() : '';
+    for (const tb of doc.querySelectorAll('table')) { const head = [...tb.rows[0]?.cells || []].map(c => clean(c).toLowerCase()), c = head.findIndex(h => h.includes('current production')), e = head.findIndex(h => h.includes('closing')); if (c < 0 || e < 0) continue;
+      for (const row of [...tb.rows].slice(1)) { const P = PLAYS.find(P => plain(clean(row.cells[0])).replace(',', '') === plain(P.n)), t = clean(row.cells[c]), end = clean(row.cells[e]).replace('*', ''), z = Date.parse(end + ' 12:00 UTC'); if (!P || !t || onNow(P).length || !(/open/i.test(end) || z > Date.now())) continue; P.wiki = {t, to: z ? new Date(z).toISOString().slice(0, 10) : ''}; } }
+    label(); draw();
+  } catch (e) { console.warn('theatre update', e); }
+};
+
 /* ---------- sheet ---------- */
 const clock = t => new Date(t).toLocaleTimeString('en-GB', {timeZone:'Europe/London', hour:'2-digit', minute:'2-digit'});
 const mins = t => { const s = (t - Date.now())/1000; return s < 30 ? 'Due' : Math.max(1, Math.round(s/60)) + ' min'; };
@@ -272,15 +348,21 @@ const draw = () => {
     h = `<div class="hd"><button id="back" aria-label="Back to all times"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>${badge(L.route)}<h2>to ${esc(v.dest)}</h2>
       <button id="loc" aria-label="Follow on the map" aria-pressed="${follow}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>
       <div style="--c:var(--${tube ? 'tube' : 'bus'})"><div class="state">${esc(near)}</div><ol>${stops.map(s => `<li>${esc(s.n)}<span>${mins(s.eta)}</span></li>`).join('')}</ol></div>`;
+  } else if (play !== null) {
+    const P = PLAYS[play], now = onNow(P), soon2 = comingUp(P).slice(0, 2), item = (x, when) => `<div class="show"><b>${esc(x.t)}</b><span>${when}</span></div>`;
+    h = `<div class="hd"><button id="back" aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="bd stage">${ICON.mask}</span><h2>${esc(P.n)}</h2></div>
+      ${now.length ? now.map(x => item(x, x.to ? 'On now, booking until ' + nice(x.to) : 'On now')).join('') : '<div class="show"><b>Nothing listed right now</b></div>'}${soon2.map(x => item(x, 'From ' + nice(x.from))).join('')}
+      <a class="row" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(P.n + ' London ' + ((now[0] || soon2[0])?.t || '') + ' tickets')}"><span>Times change, so check before you go</span><span class="go">Find tickets</span></a>`;
   } else h = '';
   $('sheet').hidden = !h && !$('warn').innerHTML;
   if (!framed && map && (lastOk || demo || failed)) { framed = true; setTimeout(() => sel || map.jumpTo({...tilt({...VIEWS.all, zoom: VIEWS.all.zoom - out('all')}), padding: pad()}), 0); }
   if (h !== html) { const f = document.activeElement?.id, d = document.activeElement?.dataset?.v; $('body').innerHTML = html = h; if (f && f !== 'body') $(f)?.focus(); else if (d) $('body').querySelector(`[data-v="${CSS.escape(d)}"]`)?.focus(); }
 };
-const pick = k => { if (!veh.has(k)) return; sel = k; selStops = null; follow = true; loadStops(); draw(); flyTo(k); };
+const pick = k => { if (!veh.has(k)) return; play = null; sel = k; selStops = null; follow = true; loadStops(); draw(); flyTo(k); };
 $('sheet').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'back') { sel = null; follow = false; view('all'); }
+  if (b.id === 'back' && play !== null) play = null;
+  else if (b.id === 'back') { sel = null; follow = false; view('all'); }
   else if (b.id === 'loc') { follow = !follow; if (follow) flyTo(sel); }
   else if (b.id === 'demo') startDemo();
   else if (b.id === 'live') { demo = false; veh.clear(); load(); }
@@ -303,20 +385,21 @@ const roadWidth = ['interpolate', ['exponential', 2], ['zoom'], 13, ['*', roadW,
 const lineGeo = L => ({type:'Feature', properties:{}, geometry:{type:'LineString', coordinates: L.pts.map(p => ll(...p))}});
 const wideScreen = () => innerWidth >= 760;
 const pad = () => { const d = $('dots').getBoundingClientRect(); return wideScreen() ? {left: 0, top: 60, right: innerWidth > 1000 ? 240 : 0, bottom: 0} : {left: 0, top: Math.min(d.bottom + 50, innerHeight*.45), right: 0, bottom: $('sheet').hidden ? 0 : Math.min($('sheet').offsetHeight, innerHeight*.4)}; };
-const VIEWS = { all: {center: [innerWidth >= 760 ? -0.1680 : -0.1690, 51.5342], zoom: 15.75, pitch: 58, bearing: -28}, tube: {center: [SJW[1]+.0002, SJW[0]], zoom: 17.1, pitch: 63, bearing: 24}, bus: {center: [-0.1657, 51.53345], zoom: 17.5, pitch: 60, bearing: -22}, sjwbus: {center: [-0.1737, 51.5339], zoom: 17.4, pitch: 56, bearing: -60} };
-let rebuild = null, map, framed = false; const out = k => k === 'all' ? (wideScreen() ? .45 : 1.2) : wideScreen() ? 0 : .6;
+const VIEWS = { all: {center: [innerWidth >= 760 ? -0.1680 : -0.1690, 51.5342], zoom: 15.75, pitch: 58, bearing: -28}, tube: {center: [SJW[1]+.0002, SJW[0]], zoom: 17.1, pitch: 63, bearing: 24}, bus: {center: [-0.1657, 51.53345], zoom: 17.5, pitch: 60, bearing: -22}, sjwbus: {center: [-0.1737, 51.5339], zoom: 17.4, pitch: 56, bearing: -60}, west: {center: [-0.1268, 51.5120], zoom: 15.9, pitch: 48, bearing: 0} };
+let rebuild = null, map, framed = false; const out = k => k === 'all' ? (wideScreen() ? .45 : 1.2) : wideScreen() ? 0 : k === 'west' ? .95 : .6;
 let above = false; try { above = localStorage.getItem('sjw-above') === 'on'; } catch {}
 const tilt = o => above ? {...o, pitch: 0, bearing: 0, zoom: o.zoom - .45} : o;      // bird's eye: straight down, north up
 let shut = false; try { shut = localStorage.getItem('sjw-board') === 'hidden'; } catch {}
 const showFold = () => { $('dots').classList.toggle('shut', shut); $('fold').textContent = shut ? 'Show times' : 'Hide times'; $('fold').setAttribute('aria-expanded', !shut); };
 $('fold').onclick = () => { shut = !shut; showFold(); try { localStorage.setItem('sjw-board', shut ? 'hidden' : 'shown'); } catch {} if (!shut) { shownBoard = ''; board(); } if (!map) return; flying = performance.now() + (still ? 0 : 500); map[still ? 'jumpTo' : 'easeTo']({padding: pad(), duration: 400}); };
 showFold();
+$('stage').onclick = () => { theatres = !theatres; play = null; sel = null; follow = false; $('stage').setAttribute('aria-pressed', theatres); $('stage').textContent = theatres ? 'Hide theatres' : 'Theatres'; if (theatres) askWiki(); draw(); view(theatres ? 'west' : 'all'); };
 const showAbove = () => $('above').textContent = above ? '3D view' : "Bird's eye view";
 $('above').onclick = () => { above = !above; showAbove(); try { localStorage.setItem('sjw-above', above ? 'on' : 'off'); } catch {} if (!map) return; flying = performance.now() + (still ? 0 : 1300);
   map[still ? 'jumpTo' : 'easeTo']({pitch: above ? 0 : 58, bearing: above ? 0 : -28, zoom: map.getZoom() + (above ? -.45 : .45), duration: 1200}); };
 showAbove();
 const view = k => { for (const n of ['all','tube','bus','sjwbus']) $('v-' + n).setAttribute('aria-pressed', n === k); if (/bus/.test(k) && map && busView(k)) return; if (k && map) map[still ? 'jumpTo' : 'flyTo']({...tilt({...VIEWS[k], zoom: VIEWS[k].zoom - out(k)}), padding: pad(), duration: 1800}); };
-for (const n of ['all','tube','bus','sjwbus']) $('v-' + n).onclick = () => { sel = null; follow = false; draw(); view(n); };
+for (const n of ['all','tube','bus','sjwbus']) $('v-' + n).onclick = () => { sel = null; play = null; follow = false; draw(); view(n); };
 $('north').onclick = () => map && map.easeTo({bearing: 0});
 const busView = grp => {               // frame the stop together with the next bus, wherever it is
   const v = soon(grp)[0], L = v && LINES[v.dir], w = v && spot(v, Date.now()); if (!w) return false;
@@ -332,7 +415,7 @@ const flyTo = k => { const v = veh.get(k), L = v && LINES[v.dir], w = v && spot(
   map[still ? 'jumpTo' : 'easeTo']({center: ll(p.x, p.y), ...tilt({zoom: (tube ? 17.2 : 18) - out(L.kind), pitch: 62, bearing: brg}), padding: pad(), duration: 1500}); };
 
 /* ---------- London daylight ---------- */
-let spots = [], lamps = null, gailTag = null;
+let spots = [], label = () => {}, lamps = null, gailTag = null;
 const sunAt = t => {                 // where the sun is over St John's Wood: height and compass bearing in degrees
   const R = Math.PI/180, d = t/864e5 + 2440587.5 - 2451545, M = R*(357.5291 + .98560028*d), lam = M + R*(1.9148*Math.sin(M) + .02*Math.sin(2*M) + 102.9372) + Math.PI, e = R*23.4397,
     dec = Math.asin(Math.sin(e)*Math.sin(lam)), ra = Math.atan2(Math.sin(lam)*Math.cos(e), Math.cos(lam)), H = R*(280.16 + 360.9856235*d + O[1]) - ra, la = R*O[0];
@@ -364,6 +447,7 @@ $('names').onclick = () => { names = !names; showNames(); try { localStorage.set
 showNames();
 const ICON = {bus: '<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M4 1h8a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1v1.5h-2V13H5v1.5H3V13a1 1 0 0 1-1-1V3a2 2 0 0 1 2-2zm-.5 3v4h9V4zM5 9.6a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
   tube: '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M8 1c3.6 0 5.5 1.6 5.5 5v4.5a2 2 0 0 1-2 2l1.500 2.300h-2L9.600 12.500H6.400L5 14.800H3l1.500-2.300a2 2 0 0 1-2-2V6C2.500 2.600 4.400 1 8 1zM4.300 5v3h7.400V5zM5.300 9.300a.9.9 0 1 0 0 1.800.9.9 0 0 0 0-1.800zm5.400 0a.9.9 0 1 0 0 1.800.9.9 0 0 0 0-1.800z"/></svg>',
+  mask: '<svg width="15" height="15" viewBox="0 0 16 16"><path d="M2 2.500c4 1.300 8 1.300 12 0V8c0 3.500-2.700 5.500-6 6.500C4.700 13.500 2 11.500 2 8z" fill="currentColor"/><path d="M4.300 6.200q1.200-1.200 2.400 0M9.300 6.200q1.200-1.200 2.400 0M5 9.300q3 3.200 6 0" fill="none" stroke="#8a1f5c" stroke-width="1.300" stroke-linecap="round"/></svg>',
   cup: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 6h8.500v4a3.500 3.500 0 0 1-3.500 3.500H6A3.500 3.500 0 0 1 2.500 10zM11 7h1.200a1.700 1.700 0 0 1 0 3.400H11M5 3.500V2M8.300 3.500V2"/></svg>'};
 const tag = (cls, name, icon = '') => { const e = document.createElement('div'); e.className = 'lb ' + cls; e.innerHTML = `<div class="in">${name ? `<span class="nm">${esc(name)}</span>` : ''}${icon}</div>`; $('labels').append(e); e.nm = e.querySelector('.nm'); e.icon = !!icon; return e; };
 
@@ -402,6 +486,8 @@ const scene3d = () => {
       if (main && k === 's13') busTags.push([sjwTag, q.x, q.y, 4, 1800]); else if (k === 'baker' || k === 's13' && L.grp === 'sjwbus') busTags.push(main ? [stopTag, q.x, q.y, 4, 0] : [tag('lesser', tidy(n[0])), q.x, q.y, 8, 750]); }); } $('labels').append(stopTag, sjwTag); };
   const stopTag = tag('stop', 'Eamont Street', '<span class="dot main"></span>'), sjwTag = tag('stop', '', '<span class="dot"></span>');
   buildStops(); rebuild = buildStops;
+  const stages = PLAYS.map((P, i) => { const q = xy(P.lat, P.lon), el = tag('theatre', '-', `<span class="mk">${ICON.mask}</span>`); el.play = i; el.style.display = 'none'; return [el, ...q, 16, 0]; });
+  label = () => stages.forEach(([el], i) => { const a = onNow(PLAYS[i])[0]; el.nm.textContent = a ? a.t.replace(/ \((English|Olivier).*/, '') : PLAYS[i].n; }); label();
   /* vehicles: x forward, z up */
   const W = {silver: mat(0xeef0f2, {roughness: .4}), roof: mat(0xb9c0c6, {roughness: .45}), glass: mat(0x23282e, {roughness: .2}), red: mat(0xdc241f, {roughness: .45}), blue: mat(0x1c3f94), dark: mat(0x2a2d31), lamp: new T.MeshBasicMaterial({color: 0xfffbe6}), tail: new T.MeshBasicMaterial({color: 0xff3020}), white: mat(0xffffff)};
   W.glass.emissive = new T.Color(0xffcf7a); lamps.glass = W.glass;
@@ -454,10 +540,12 @@ const scene3d = () => {
         if (veh.get(k)?.stops) o.g.cars[0].scale.setScalar(grow);
         o.el.hidden = false; o.el.classList.toggle('sel', k === sel); o.el.style.zIndex = k === sel ? 5 : LINES[veh.get(k)?.dir]?.kind === 'tube' ? 3 : 4; place(o.el, o.x, o.y, o.z, 0); if (o.el.style.display === 'none') continue;
         const b = box(o.el, LINES[veh.get(k)?.dir]?.kind === 'tube' ? 30 : 56, 28); if (rank > -2e6 && hits(b)) { show(o.el, false); continue; } taken.push(b); spots.push([o.el.sx, o.el.sy - 16, k]); }
-      const all = [...tags, ...busTags].map(t => [t[0].icon ? 0 : 1, t]).sort((a, b) => a[0] - b[0] || far(a[1][1], a[1][2]) - far(b[1][1], b[1][2])), shown = [];
+      if (!theatres) for (const [el] of stages) show(el, false);
+      const all = [...tags, ...busTags, ...(theatres ? stages : [])].map(t => [t[0].icon ? 0 : 1, t]).sort((a, b) => a[0] - b[0] || far(a[1][1], a[1][2]) - far(b[1][1], b[1][2])), shown = [];
       for (const [, [el, x, y, z, max]] of all) { if (!el.icon && !names) { show(el, false); continue; } place(el, x, y, z, max); if (el.style.display === 'none') continue;
+        if (el.play != null) { el.classList.toggle('sel', el.play === play); el.style.zIndex = el.play === play ? 4 : 2; const b = box(el, 15, 15); if (el.play !== play && hits(b)) { show(el, false); continue; } taken.push(box(el, 22, 24)); spots.push([el.sx, el.sy - 12, el.play]); shown.push(el); continue; }
         if (el.icon) { const b = box(el, 24, 24); if (hits(b)) { show(el, false); continue; } taken.push(b); if (el === gailTag) spots.push([el.sx, el.sy - 13, 'gails']); } shown.push(el); }
-      for (const el of shown) if (el.nm) { const up = el.icon ? 26 : 0, b = box(el, el.nm.textContent.length*8 + 8, 20, up), want = names && !hits(b); show(el.icon ? el.nm : el, want); if (want) taken.push(b); }
+      for (const el of shown) if (el.nm) { const up = el.icon ? 26 : 0, b = box(el, el.nm.textContent.length*8 + 8, 20, up), want = (names || el.play != null) && (el.play === play && play !== null || !hits(b)); show(el.icon ? el.nm : el, want); if (want) taken.push(b); }
       if (!still) map.triggerRepaint(); }};
 };
 
@@ -484,14 +572,14 @@ try {
   const stop = e => { if (e.originalEvent) { follow = false; if (sel) draw(); } };
   map.on('dragstart', stop);
   const nearest = p => spots.map(([x, y, k]) => [Math.hypot(x - p.x, y - p.y), k]).sort((a, b) => a[0] - b[0]).find(a => a[0] < 28)?.[1];
-  map.on('click', e => { const k = nearest(e.point); if (k === 'gails') window.open(GAILS.url, '_blank', 'noopener'); else if (k) pick(k); });
-  map.on('mousemove', e => { map.getCanvas().style.cursor = nearest(e.point) ? 'pointer' : ''; });
+  map.on('click', e => { const k = nearest(e.point); if (k === 'gails') window.open(GAILS.url, '_blank', 'noopener'); else if (typeof k === 'number') { play = k; sel = null; follow = false; draw(); } else if (k) pick(k); });
+  map.on('mousemove', e => { map.getCanvas().style.cursor = nearest(e.point) != null ? 'pointer' : ''; });
   map.on('style.load', () => { map.addLayer(scene3d()); map.setPadding(pad()); daylight(); });
   if (still) setInterval(() => map.triggerRepaint(), 1000);
   addEventListener('resize', () => map.setPadding(pad()));
   map.on('rotate', () => $('north').firstElementChild.style.transform = `rotate(${-map.getBearing()}deg)`);
   $('north').firstElementChild.style.transform = `rotate(${-map.getBearing()}deg)`;
-  window.sjw = {gails, daylight, map, veh, LINES, view};
+  window.sjw = {PLAYS, onNow, comingUp, askWiki, gails, daylight, map, veh, LINES, view};
 } catch (e) { console.error(e); $('map').innerHTML = '<p style="padding:90px 24px;max-width:36em">The 3D map needs a browser with 3D graphics (WebGL) turned on. Live times still work.</p>'; }
 
 /* ---------- dot matrix board ---------- */
