@@ -47,15 +47,20 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
 #dots canvas{display:block;width:100%}#dots>div:first-child{position:relative}
 #rows button{position:absolute;left:-5px;right:-5px;border-radius:4px}#rows button:hover,#rows button[aria-pressed=true]{background:#ffb01f2e}#rows button:focus-visible{outline-color:#fff}
 [hidden]{display:none!important}
-.ctl{position:absolute;top:calc(100% + 14px);right:-5px;display:flex;gap:8px}
+.ctl{position:absolute;top:calc(100% + 14px);right:-5px;width:min(430px,100vw - 24px);display:grid;gap:8px}
+.ctl>div{display:flex;gap:8px;justify-content:flex-end}
+.ctl #lay{display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:4px;border-radius:16px;background:var(--sheet);box-shadow:0 2px 14px #0003}
+.ctl #lay button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:50px;padding:0;border-radius:12px;box-shadow:none;background:none;font-size:13px;line-height:1.1}
+#lay svg{width:20px;height:20px;color:var(--soft);--m:var(--sheet)}
+.ctl #lay button[aria-pressed=true]{background:var(--k);color:#fff}#lay [aria-pressed=true] svg{color:#fff;--m:var(--k)}
+.k-theatres{--k:#8a1f5c}.k-museums{--k:#2b6e4a}.k-cinemas{--k:#33418f}.k-events{--k:#0a7080}.k-food{--k:#a8480f}
 .ctl button{min-height:44px;padding:0 16px;border-radius:14px;background:var(--sheet);color:var(--ink);font-weight:600;box-shadow:0 2px 14px #0003;white-space:nowrap}
-#dots.shut{background:none;box-shadow:none;padding:0;height:0;border-width:0}#dots.shut>div:first-child{display:none}#dots.shut .ctl{top:0;right:0}
+#dots.shut{background:none;box-shadow:none;padding:0;height:0;border-width:0}#dots.shut>div:first-child{display:none}#dots.shut .ctl{top:0;right:0}#fold[aria-expanded=true]{background:var(--ink);color:var(--sheet)}
 body.night{--sheet:#1d212b;--ink:#eceae4;--soft:#a9aeb8;--line:#3a404d;--tube:#7a838a;background:#171b28}
-.mk{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:#8a1f5c;color:#fff;box-shadow:0 0 0 1.5px #fff,0 1px 4px #0006}.theatre.sel .mk{box-shadow:0 0 0 3px #ffb01f}
-.theatre .nm{font-size:13px;max-width:170px;overflow:hidden;text-overflow:ellipsis}
-.bd.stage{background:#8a1f5c}
+.mk{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:var(--k);color:#fff;box-shadow:0 0 0 1.5px #fff,0 1px 4px #0006}.theatre.sel .mk{box-shadow:0 0 0 3px #ffb01f}
+.theatre .nm{position:absolute;left:0;top:0;margin:0;font-size:13px;line-height:1.1;width:max-content;max-width:112px;white-space:normal;text-wrap:balance;text-align:center}
+.bd.stage{background:var(--k)}
 .show{padding:9px 0;border-top:1px solid var(--line)}.show b{display:block;font-weight:600}.show span{font-size:14px;color:var(--soft)}
-#stage[aria-pressed=true]{background:#8a1f5c;color:#fff}
 /* sheet */
 #sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;background:var(--sheet);border-radius:24px 24px 0 0;box-shadow:0 -4px 24px #0003;padding:14px 18px max(14px,env(safe-area-inset-bottom));max-height:62%;overflow:auto}
 h1,h2{margin:0;font:400 20px/1.15 "Hammersmith One","Hanken Grotesk",sans-serif}
@@ -87,7 +92,7 @@ li span{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-to
 @media(min-width:760px){#sheet{left:16px;right:auto;bottom:16px;width:390px;border-radius:24px;max-height:calc(100% - 110px)}#bar{left:16px;top:16px}}
 @media(min-width:760px) and (max-width:959px){#dots{top:84px;width:calc(100vw - 440px)}}
 @media(max-width:759px){#dots{left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 62px);width:auto;max-width:430px;padding:5px 7px;border-width:4px}#sheet{max-height:46%}.row{min-height:50px;padding:4px 0}.hd .bd{width:34px;height:34px;font-size:13px}h1,h2{font-size:18px}.row .n{font-size:27px}section+section{margin-top:8px}}
-@media(max-width:420px){.ctl{gap:6px}.ctl button{padding:0 11px;font-size:14.5px}#bar{gap:0}#bar button{padding:0 7px;font-size:14px}#bar #north{width:36px}}
+@media(max-width:420px){.ctl #lay button{font-size:12px}#bar{gap:0}#bar button{padding:0 7px;font-size:14px}#bar #north{width:36px}}
 .maplibregl-ctrl-attrib{font-size:11px}
 </style>
 </head>
@@ -102,7 +107,7 @@ li span{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-to
   <button id="names" title="Station and stop names">Names off</button>
   <button id="north" aria-label="Turn map to face north"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l5 10H7z" fill="#dc241f"/><path d="M12 22l5-10H7z" fill="#8d9298"/></svg></button>
 </nav>
-<section id="dots" aria-label="Departure board"><div><canvas aria-hidden="true"></canvas><div id="rows"></div></div><div class="ctl"><button id="stage" aria-pressed="false">Theatres</button><button id="fold" aria-expanded="true">Hide times</button><button id="above">Bird's eye view</button></div></section>
+<section id="dots" aria-label="Departure board"><div><canvas aria-hidden="true"></canvas><div id="rows"></div></div><div class="ctl"><div id="lay" role="group" aria-label="Places to show on the map"></div><div><button id="fold" aria-expanded="true">Timetable</button><button id="above">Bird's eye view</button></div></div></section>
 <main id="sheet" hidden><p id="warn" role="status"></p><div id="body"></div></main>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -317,7 +322,176 @@ const nice = d => new Date(d + 'T12:00Z').toLocaleDateString('en-GB', {day: 'num
 const onNow = (P, d = today()) => { const a = P.shows.filter(x => (!x.from || x.from <= d) && (x.to ? x.to >= d : x.from && !P.shows.some(y => y.from > x.from && y.from <= d)))   // no end date: runs until the next show opens
    ; return a.length ? a : P.wiki ? [P.wiki] : []; };
 const comingUp = (P, d = today()) => P.shows.filter(x => x.from && x.from > d);
-let theatres = false, play = null, wikiAsked = false;
+
+/* ---------- museums (free entry), cinemas, events and restaurants: checked 23 Dec 2026 ---------- */
+const MUSEUMS = `British Museum|51.5194|-0.1269|Free entry|Special exhibitions cost extra
+National Gallery|51.5089|-0.1283|Free entry|Special exhibitions cost extra
+National Portrait Gallery|51.5094|-0.1281|Free entry|Special exhibitions cost extra
+Tate Modern|51.5078|-0.0994|Free entry|Special exhibitions cost extra
+Tate Britain|51.4911|-0.1275|Free entry|Special exhibitions cost extra
+V&A South Kensington|51.496667|-0.171944|Free entry|Special exhibitions cost extra
+Natural History Museum|51.496111|-0.176389|Free entry|Special exhibitions cost extra
+Science Museum|51.4975|-0.174722|Free entry|IMAX and some exhibitions cost extra
+Sir John Soane's Museum|51.516998|-0.117402|Free entry|An architect's house, left as he arranged it
+Wallace Collection|51.5175|-0.153|Free entry|Paintings, armour and furniture in a Marylebone townhouse
+Imperial War Museum|51.4958|-0.1086|Free entry|Special exhibitions cost extra
+London Museum Docklands|51.5075|-0.023611|Free entry|The story of the port and the river
+London Museum Smithfield|51.5179|-0.1048|Free, book a timed ticket|Opened November 2026. Closed 24 to 26 December
+National Army Museum|51.486111|-0.16|Free entry|The history of the British Army
+Wellcome Collection|51.525944|-0.133889|Free entry|Health, medicine and art
+British Library|51.529444|-0.126944|Free Treasures gallery|Special exhibitions cost extra
+RAF Museum London|51.598889|-0.238611|Free entry|Aircraft hangars at Colindale
+Horniman Museum|51.440556|-0.060833|Free entry|The aquarium costs extra
+National Maritime Museum|51.481111|-0.005556|Free entry|Special exhibitions cost extra
+Queen's House|51.4813|-0.003889|Free entry|Art in a royal villa in Greenwich
+Young V&A|51.529|-0.055|Free entry|Made for children
+V&A East|51.541944|-0.013611|Free entry|Opened in April 2026. Special exhibitions cost extra
+Bank of England Museum|51.514057|-0.088059|Free entry|You can try lifting a gold bar
+Guildhall Art Gallery|51.5155|-0.0914|Free entry|With a Roman amphitheatre underneath
+Grant Museum of Zoology|51.5238|-0.1343|Free entry|Skeletons and specimens at UCL
+Petrie Museum|51.523611|-0.133056|Free entry|Ancient Egypt at UCL
+Hunterian Museum|51.515278|-0.115833|Free entry|The history of surgery
+Serpentine Galleries|51.5047|-0.1751|Free entry|Contemporary art in Kensington Gardens
+Whitechapel Gallery|51.515984|-0.070485|Free entry|Some exhibitions cost extra
+Museum of the Order of St John|51.52195|-0.10257|Free entry|From crusader knights to St John Ambulance
+Museum of the Home|51.531739|-0.076219|Free entry|Rooms from the last 400 years
+Newport Street Gallery|51.4933|-0.117|Free entry|Contemporary art in Vauxhall
+Camden Art Centre|51.5512|-0.1835|Free entry|Contemporary art on Finchley Road
+South London Gallery|51.474167|-0.079722|Free entry|Contemporary art in Peckham
+William Morris Gallery|51.59125|-0.02035|Free entry|In his family home in Walthamstow`;
+const CINEMAS = `BFI IMAX|51.505|-0.113611
+BFI Southbank|51.5072|-0.1157
+Barbican Cinema|51.5202|-0.095
+Cineworld Leicester Square|51.510833|-0.130278
+Ciné Lumière|51.49527|-0.176905
+Curzon Bloomsbury|51.524152|-0.123148
+Curzon Mayfair|51.506534|-0.148049
+Curzon Mondrian|51.508115|-0.107264
+Curzon Soho|51.512794|-0.130461
+Curzon Victoria|51.497715|-0.136813
+Electric Cinema Portobello|51.5155|-0.205
+Everyman Baker Street|51.520554|-0.156536
+Everyman Broadgate|51.519362|-0.08496
+The Garden Cinema|51.516228|-0.12137
+Gate Notting Hill|51.508686|-0.197332
+ICA Cinema|51.506608|-0.13061
+Odeon Luxe Haymarket|51.509515|-0.131244
+Odeon Luxe Leicester Square|51.5105|-0.12911
+Odeon Luxe West End|51.5101|-0.1302
+Odeon Tottenham Court Road|51.518375|-0.132524
+Picturehouse Central|51.510449|-0.132849
+Prince Charles Cinema|51.511444|-0.130139
+Regent Street Cinema|51.516836|-0.142722
+Science Museum IMAX|51.4975|-0.174722
+The Cinema at Selfridges|51.515134|-0.152158
+Vue Piccadilly|51.508618|-0.134206
+Vue West End|51.51152|-0.129533
+Curzon Aldgate|51.513923|-0.069133
+Everyman The Whiteley|51.513649|-0.188393
+The Arzner|51.494505|-0.093148
+Rich Mix|51.524203|-0.073614
+Curzon Camden|51.54643|-0.143692
+Everyman Chelsea|51.485345|-0.173628
+The Nickel|51.521727|-0.111558
+Rio Cinema|51.5496|-0.0756
+Everyman Belsize Park|51.550623|-0.16559
+Everyman Hampstead|51.556|-0.179
+JW3|51.5512|-0.18478
+Curzon Hoxton|51.528877|-0.083883
+Odeon Luxe & Dine Islington|51.53905|-0.103385
+Everyman Screen on the Green|51.536846|-0.103641
+Vue Islington|51.534312|-0.106264
+The Lexi|51.537514|-0.222398
+Kiln Cinema|51.5433|-0.2
+Everyman King's Cross|51.537412|-0.123973
+Everyman Maida Vale|51.527927|-0.181828
+Close-Up Film Centre|51.52364|-0.072181
+Everyman Borough Yards|51.506046|-0.092277
+Odeon Luxe Swiss Cottage|51.542453|-0.174485
+Vue Finchley Road|51.547947|-0.181391
+Genesis Cinema|51.521175|-0.050389
+Electric Cinema White City|51.510696|-0.225806
+Riverside Studios|51.488908|-0.228252
+Picturehouse Hackney|51.545306|-0.054939
+Castle Cinema|51.550962|-0.043043
+Picturehouse Finsbury Park|51.56486|-0.10739
+Odeon Luxe Holloway|51.558727|-0.122475
+Vue Fulham Broadway|51.480416|-0.194492
+Picturehouse Clapham|51.463573|-0.138102
+Peckhamplex|51.469831|-0.068044
+Everyman Canary Wharf|51.506133|-0.017816
+Cineworld West India Quay|51.507613|-0.024539`;
+/* venue|lat|lon|event;first day;last day;note|...   an event leaves the map the day after it ends */
+const EVENTS = `Hyde Park|51.5063|-0.1575|Winter Wonderland;261120;270103;Entry needs a ticket
+Southbank Centre|51.5068|-0.1167|Southbank Winter Market;261101;270102;Free entry
+King's Cross|51.5357|-0.1255|King's Cross Winter Market;261101;270103;Free entry
+Somerset House|51.5111|-0.1178|Skate at Somerset House;261101;270110;Tickets needed
+Battersea Power Station|51.4820|-0.1445|Glide ice rink;261101;270103;Tickets needed
+Kew Gardens|51.4787|-0.2956|Christmas at Kew;261101;270103;Tickets needed
+London Eye|51.5033|-0.1196|New Year's Eve fireworks;261231;261231;Tickets needed for the viewing areas
+Piccadilly|51.5070|-0.1425|New Year's Day Parade;270101;270101;1 pm to 4.30 pm, Piccadilly to Whitehall. Free to watch
+Alexandra Palace|51.594167|-0.130833|World Darts Championship;261210;270103;Sold out|Masters Snooker;270110;270117;Tickets needed
+Royal Albert Hall|51.5011|-0.1774|Cirque du Soleil: Kurios;270113;270228;Tickets needed
+Canary Wharf|51.5050|-0.0225|Winter Lights;270119;270130;5 pm to 10 pm. Free
+Business Design Centre|51.535582|-0.105688|London Art Fair;270120;270124;Tickets needed
+ExCeL London|51.5083|0.0297|MegaCon Live;270123;270124;Tickets needed
+Olympia|51.496389|-0.209722|Destinations travel show;270128;270131;Tickets needed
+Trafalgar Square|51.508056|-0.128056|St Patrick's Festival;270314;270314;12 noon to 6 pm. Free|Vaisakhi;270417;270417;Free|St George's Day;270423;270423;Free|Eid Festival;270522;270522;Free
+Chinatown|51.5116|-0.1312|Lunar New Year;270206;270220;Celebrations here and in Trafalgar Square. Programme to be announced
+Tate Modern|51.5078|-0.0994|Monet exhibition;270225;270627;Tickets needed
+British Museum|51.5194|-0.1269|Bayeux Tapestry;260910;270711;Sold out until 31 March
+Putney Bridge|51.4668|-0.2131|The Boat Race;270411;270411;3.40 pm and 4.40 pm, Putney to Mortlake. Free to watch
+The Mall|51.5040|-0.1370|London Marathon;270424;270425;Free to watch
+Royal Hospital Chelsea|51.4870|-0.1580|Chelsea Flower Show;270518;270522;Tickets needed
+Horse Guards Parade|51.5048|-0.1275|Trooping the Colour;270612;270612;
+Buckingham Palace|51.5014|-0.1419|State Rooms summer opening;270630;270930;Tickets needed
+Hyde Park Corner|51.5030|-0.1510|Pride in London;270703;270703;Parade through the West End. Free to watch
+Notting Hill|51.5170|-0.2050|Notting Hill Carnival;270828;270830;Free`;
+/* why it is here: NRA is the National Restaurant Awards 2026 top 100, voted by chefs and critics */
+const FOOD = `Oslo Court|51.53315|-0.16688|French, NW8|Harden's: food very good, service exceptional
+L'Aventure|51.534978|-0.181864|French, NW8|Harden's: food very good, atmosphere exceptional
+Cinder|51.532359|-0.169627|Mediterranean grill, NW8|Harden's: food good, service good
+Panzer's Delicatessen|51.533434|-0.172222|Deli and bagels, NW8|The Infatuation's pick for smoked salmon
+Bouchon Racine|51.520147|-0.104009|French bistro, Farringdon|Number 1 in the UK, National Restaurant Awards 2026
+The Ritz Restaurant|51.5072|-0.1414|British and French, Piccadilly|Joint 2nd in the UK, National Restaurant Awards 2026
+Dorian|51.516614|-0.200469|Bistro, Notting Hill|3rd in the UK, National Restaurant Awards 2026
+The Ledbury|51.5170|-0.2001|Modern, Notting Hill|Three Michelin stars, and 4th in the UK
+Mountain|51.511938|-0.13825|Spanish, Soho|One Michelin star, and 7th in the UK
+AngloThai|51.515122|-0.161108|Thai, Marylebone|One Michelin star, and 14th in the UK
+Impala|51.514806|-0.133132|Egyptian, Soho|15th in the UK, National Restaurant Awards 2026
+The Devonshire|51.510668|-0.135304|Pub and grill, Soho|18th in the UK, National Restaurant Awards 2026
+Kiln|51.511391|-0.136067|Thai, Soho|Michelin Bib Gourmand for good value, and 21st in the UK
+Ikoyi|51.512389|-0.115472|West African influence, Strand|Two Michelin stars, and 24th in the UK
+A. Wong|51.493|-0.1406|Chinese, Victoria|Two Michelin stars, and 31st in the UK
+One Club Row|51.52425|-0.074289|American, Shoreditch|41st in the UK, National Restaurant Awards 2026
+CORE by Clare Smyth|51.51276|-0.203085|British, Notting Hill|Three Michelin stars
+Restaurant Gordon Ramsay|51.4855|-0.162|French, Chelsea|Three Michelin stars
+Sketch, Lecture Room & Library|51.5127|-0.141556|French, Mayfair|Three Michelin stars
+Alain Ducasse at The Dorchester|51.5072|-0.1525|French, Mayfair|Three Michelin stars
+Hélène Darroze at The Connaught|51.510157|-0.149607|French, Mayfair|Three Michelin stars
+Gymkhana|51.508556|-0.141556|Indian, Mayfair|Two Michelin stars
+Akoko|51.517912|-0.136752|West African, Fitzrovia|One Michelin star
+St. JOHN|51.520278|-0.101389|British, Smithfield|One Michelin star
+Trattoria Brutto|51.519657|-0.102519|Italian, Farringdon|Michelin Bib Gourmand for good value
+Bancone|51.509601|-0.126499|Fresh pasta, Covent Garden|Michelin Bib Gourmand for good value
+Berenjak|51.513104|-0.130694|Persian, Soho|Michelin Bib Gourmand for good value
+Donia|51.512458|-0.138704|Filipino, Soho|Michelin Bib Gourmand for good value
+Padella|51.505127|-0.089938|Fresh pasta, Borough Market|Michelin Bib Gourmand for good value
+Master Wei|51.521186|-0.122694|Chinese noodles, Bloomsbury|In The Infatuation's 25 best in London
+Dim Sum & Duck|51.530457|-0.118146|Chinese, King's Cross|In The Infatuation's 25 best in London
+Trullo|51.546323|-0.101034|Italian, Highbury|In The Infatuation's 25 best in London`;
+const glyph = d => `<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="${d}"/></svg>`;
+const LAYERS = {
+  theatres: {name: 'Theatres', icon: '<svg width="15" height="15" viewBox="0 0 16 16"><path d="M2 2.500c4 1.300 8 1.300 12 0V8c0 3.500-2.700 5.500-6 6.500C4.700 13.500 2 11.500 2 8z" fill="currentColor"/><path d="M4.300 6.200q1.200-1.200 2.400 0M9.300 6.200q1.200-1.200 2.400 0M5 9.300q3 3.200 6 0" fill="none" stroke="var(--m,#8a1f5c)" stroke-width="1.300" stroke-linecap="round"/></svg>', go: 'Find tickets', find: 'tickets', hint: 'Times change, so check before you go'},
+  museums: {name: 'Museums', icon: glyph('M8 1l7 3.6V6H1V4.6zM2.5 7h2v5h-2zM7 7h2v5H7zM11.500 7h2v5h-2zM1 13h14v2H1z'), go: 'Opening times', find: 'opening times', hint: 'Check opening times, especially around holidays'},
+  cinemas: {name: 'Cinemas', icon: glyph('M2 2h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm.6 1.600v1.800h1.600V3.600zm0 3.500v1.800h1.600V7.100zm0 3.500v1.800h1.600v-1.800zm9.200-7v1.800h1.600V3.600zm0 3.500v1.800h1.600V7.100zm0 3.500v1.800h1.600v-1.800zM6.300 5.200v5.600L10.700 8z'), go: 'Film times', find: 'cinema showtimes today', hint: "See today's films and times"},
+  events: {name: 'Events', icon: glyph('M4 1h2v1.500h4V1h2v1.500h1.500A1.500 1.500 0 0 1 15 4v9.500a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 1 13.500V4a1.500 1.500 0 0 1 1.500-1.500H4zM2.700 6.200v7.100h10.600V6.200zM8 7l.9 1.800 2 .3-1.450 1.400.35 2L8 11.550l-1.800.95.35-2L5.100 9.100l2-.3z'), go: 'Find details', find: '', hint: 'Dates can change, so check before you go'},
+  food: {name: 'Restaurants', icon: glyph('M3 1h1.200v4H5V1h1.200v4H7V1h1.200v5A2.200 2.200 0 0 1 6.500 8.100V15h-2V8.100A2.200 2.200 0 0 1 3 6zM10 1.200c2 .3 3 2.300 3 5V9.500h-1V15h-2z'), go: 'Find a table', find: 'restaurant book a table', hint: 'Check opening times and book ahead'}
+};
+const rows = (k, txt) => txt.split('\n').map(l => { const [n, lat, lon, a, b] = l.split('|'); return {k, n, lat: +lat, lon: +lon, a, b}; });
+const PLACES = [...PLAYS.map(P => Object.assign(P, {k: 'theatres'})), ...rows('museums', MUSEUMS), ...rows('cinemas', CINEMAS).map(P => ({...P, a: 'Cinema', b: 'Films change daily'})),
+  ...EVENTS.split('\n').map(l => { const [n, lat, lon, ...ev] = l.split('|'), iso = d => '20' + d.replace(/(..)(..)(..)/, '$1-$2-$3'); return {k: 'events', n, lat: +lat, lon: +lon, shows: ev.map(x => { const [t, a, b, note] = x.split(';'); return {t, from: iso(a), to: iso(b), note}; }).sort((a, b) => a.from < b.from ? -1 : 1)}; }), ...rows('food', FOOD)];
+let layer = null, play = null, wikiAsked = false;
 /* when a listed run has ended and nothing follows it, look at Wikipedia's current table of West End shows */
 const askWiki = async () => {
   if (wikiAsked || PLAYS.every(P => onNow(P).length)) return; wikiAsked = true;
@@ -349,10 +523,14 @@ const draw = () => {
       <button id="loc" aria-label="Follow on the map" aria-pressed="${follow}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>
       <div style="--c:var(--${tube ? 'tube' : 'bus'})"><div class="state">${esc(near)}</div><ol>${stops.map(s => `<li>${esc(s.n)}<span>${mins(s.eta)}</span></li>`).join('')}</ol></div>`;
   } else if (play !== null) {
-    const P = PLAYS[play], now = onNow(P), soon2 = comingUp(P).slice(0, 2), item = (x, when) => `<div class="show"><b>${esc(x.t)}</b><span>${when}</span></div>`;
-    h = `<div class="hd"><button id="back" aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="bd stage">${ICON.mask}</span><h2>${esc(P.n)}</h2></div>
-      ${now.length ? now.map(x => item(x, x.to ? 'On now, booking until ' + nice(x.to) : 'On now')).join('') : '<div class="show"><b>Nothing listed right now</b></div>'}${soon2.map(x => item(x, 'From ' + nice(x.from))).join('')}
-      <a class="row" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(P.n + ' London ' + ((now[0] || soon2[0])?.t || '') + ' tickets')}"><span>Times change, so check before you go</span><span class="go">Find tickets</span></a>`;
+    const P = PLACES[play], K = LAYERS[P.k], now = P.shows ? onNow(P) : [], next = P.shows ? comingUp(P).slice(0, P.k === 'events' ? 6 : 2) : [], item = (x, when) => `<div class="show"><b>${esc(x.t)}</b><span>${when}</span></div>`;
+    const span = x => (x.from === x.to ? nice(x.from) : x.from > today() ? `${nice(x.from)} to ${nice(x.to)}` : 'On now, until ' + nice(x.to)) + (x.note ? '. ' + esc(x.note) : '');
+    const body = P.k === 'events' ? [...now, ...next].map(x => item(x, span(x))).join('')
+      : P.k === 'theatres' ? (now.length ? now.map(x => item(x, x.to ? 'On now, booking until ' + nice(x.to) : 'On now')).join('') : '<div class="show"><b>Nothing listed right now</b></div>') + next.map(x => item(x, 'From ' + nice(x.from))).join('')
+      : `<div class="show"><b>${esc(P.a)}</b><span>${esc(P.b || '')}</span></div>`;
+    h = `<div class="hd k-${P.k}"><button id="back" aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><span class="bd stage">${K.icon}</span><h2>${esc(P.n)}</h2></div>
+      ${body}
+      <a class="row" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(P.n + ' London ' + (P.shows ? ((now[0] || next[0])?.t || '') + ' ' : '') + K.find)}"><span>${K.hint}</span><span class="go">${K.go}</span></a>`;
   } else h = '';
   $('sheet').hidden = !h && !$('warn').innerHTML;
   if (!framed && map && (lastOk || demo || failed)) { framed = true; setTimeout(() => sel || map.jumpTo({...tilt({...VIEWS.all, zoom: VIEWS.all.zoom - out('all')}), padding: pad()}), 0); }
@@ -384,16 +562,18 @@ const roadW = ['match', ['get', 'class'], ['motorway','trunk','primary'], 17, 's
 const roadWidth = ['interpolate', ['exponential', 2], ['zoom'], 13, ['*', roadW, px(1)(13)], 20, ['*', roadW, px(1)(20)]];
 const lineGeo = L => ({type:'Feature', properties:{}, geometry:{type:'LineString', coordinates: L.pts.map(p => ll(...p))}});
 const wideScreen = () => innerWidth >= 760;
-const pad = () => { const d = $('dots').getBoundingClientRect(); return wideScreen() ? {left: 0, top: 60, right: innerWidth > 1000 ? 240 : 0, bottom: 0} : {left: 0, top: Math.min(d.bottom + 50, innerHeight*.45), right: 0, bottom: $('sheet').hidden ? 0 : Math.min($('sheet').offsetHeight, innerHeight*.4)}; };
-const VIEWS = { all: {center: [innerWidth >= 760 ? -0.1680 : -0.1690, 51.5342], zoom: 15.75, pitch: 58, bearing: -28}, tube: {center: [SJW[1]+.0002, SJW[0]], zoom: 17.1, pitch: 63, bearing: 24}, bus: {center: [-0.1657, 51.53345], zoom: 17.5, pitch: 60, bearing: -22}, sjwbus: {center: [-0.1737, 51.5339], zoom: 17.4, pitch: 56, bearing: -60}, west: {center: [-0.1268, 51.5120], zoom: 15.9, pitch: 48, bearing: 0} };
-let rebuild = null, map, framed = false; const out = k => k === 'all' ? (wideScreen() ? .45 : 1.2) : wideScreen() ? 0 : k === 'west' ? .95 : .6;
+const pad = () => { const d = $('dots').getBoundingClientRect(); return wideScreen() ? {left: 0, top: 60, right: innerWidth > 1000 ? 240 : 0, bottom: 0} : {left: 0, top: Math.min(d.bottom + 122, innerHeight*.45), right: 0, bottom: $('sheet').hidden ? 0 : Math.min($('sheet').offsetHeight, innerHeight*.4)}; };
+const VIEWS = { all: {center: [innerWidth >= 760 ? -0.1680 : -0.1690, 51.5342], zoom: 15.75, pitch: 58, bearing: -28}, tube: {center: [SJW[1]+.0002, SJW[0]], zoom: 17.1, pitch: 63, bearing: 24}, bus: {center: [-0.1657, 51.53345], zoom: 17.5, pitch: 60, bearing: -22}, sjwbus: {center: [-0.1737, 51.5339], zoom: 17.4, pitch: 56, bearing: -60}, theatres: {center: [-0.1268, 51.5120], zoom: 15.9, pitch: 48, bearing: 0}, museums: {center: [-0.1330, 51.5075], zoom: 13.1, pitch: 40, bearing: 0}, cinemas: {center: [-0.1335, 51.5125], zoom: 14.7, pitch: 45, bearing: 0}, events: {center: [-0.1400, 51.5110], zoom: 13.1, pitch: 40, bearing: 0}, food: {center: [-0.1430, 51.5170], zoom: 13.6, pitch: 42, bearing: 0} };
+let rebuild = null, map, framed = false; const out = k => k === 'all' ? (wideScreen() ? .45 : 1.2) : wideScreen() ? 0 : LAYERS[k] ? .95 : .6;
 let above = false; try { above = localStorage.getItem('sjw-above') === 'on'; } catch {}
 const tilt = o => above ? {...o, pitch: 0, bearing: 0, zoom: o.zoom - .45} : o;      // bird's eye: straight down, north up
 let shut = false; try { shut = localStorage.getItem('sjw-board') === 'hidden'; } catch {}
-const showFold = () => { $('dots').classList.toggle('shut', shut); $('fold').textContent = shut ? 'Show times' : 'Hide times'; $('fold').setAttribute('aria-expanded', !shut); };
+const showFold = () => { $('dots').classList.toggle('shut', shut); $('fold').setAttribute('aria-expanded', !shut); };
 $('fold').onclick = () => { shut = !shut; showFold(); try { localStorage.setItem('sjw-board', shut ? 'hidden' : 'shown'); } catch {} if (!shut) { shownBoard = ''; board(); } if (!map) return; flying = performance.now() + (still ? 0 : 500); map[still ? 'jumpTo' : 'easeTo']({padding: pad(), duration: 400}); };
 showFold();
-$('stage').onclick = () => { theatres = !theatres; play = null; sel = null; follow = false; $('stage').setAttribute('aria-pressed', theatres); $('stage').textContent = theatres ? 'Hide theatres' : 'Theatres'; if (theatres) askWiki(); draw(); view(theatres ? 'west' : 'all'); };
+$('lay').innerHTML = Object.entries(LAYERS).map(([k, L]) => `<button class="k-${k}" data-k="${k}" aria-pressed="false">${L.icon}${L.name}</button>`).join('');
+$('lay').onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!k) return; layer = layer === k ? null : k; play = null; sel = null; follow = false; for (const b of $('lay').children) b.setAttribute('aria-pressed', b.dataset.k === layer); if (layer === 'theatres') askWiki(); if (!wideScreen()) { let keep = false; try { keep = localStorage.getItem('sjw-board') === 'hidden'; } catch {} shut = layer ? true : keep; showFold(); if (!shut) { shownBoard = ''; board(); } }   // on a phone the board steps aside for the places
+  draw(); view(layer || 'all'); };
 const showAbove = () => $('above').textContent = above ? '3D view' : "Bird's eye view";
 $('above').onclick = () => { above = !above; showAbove(); try { localStorage.setItem('sjw-above', above ? 'on' : 'off'); } catch {} if (!map) return; flying = performance.now() + (still ? 0 : 1300);
   map[still ? 'jumpTo' : 'easeTo']({pitch: above ? 0 : 58, bearing: above ? 0 : -28, zoom: map.getZoom() + (above ? -.45 : .45), duration: 1200}); };
@@ -447,7 +627,6 @@ $('names').onclick = () => { names = !names; showNames(); try { localStorage.set
 showNames();
 const ICON = {bus: '<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M4 1h8a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1v1.5h-2V13H5v1.5H3V13a1 1 0 0 1-1-1V3a2 2 0 0 1 2-2zm-.5 3v4h9V4zM5 9.6a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
   tube: '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M8 1c3.6 0 5.5 1.6 5.5 5v4.5a2 2 0 0 1-2 2l1.500 2.300h-2L9.600 12.500H6.400L5 14.800H3l1.500-2.300a2 2 0 0 1-2-2V6C2.500 2.600 4.400 1 8 1zM4.300 5v3h7.400V5zM5.300 9.300a.9.9 0 1 0 0 1.800.9.9 0 0 0 0-1.800zm5.400 0a.9.9 0 1 0 0 1.800.9.9 0 0 0 0-1.800z"/></svg>',
-  mask: '<svg width="15" height="15" viewBox="0 0 16 16"><path d="M2 2.500c4 1.300 8 1.300 12 0V8c0 3.500-2.700 5.500-6 6.500C4.700 13.500 2 11.500 2 8z" fill="currentColor"/><path d="M4.300 6.200q1.200-1.200 2.400 0M9.300 6.200q1.200-1.200 2.400 0M5 9.300q3 3.200 6 0" fill="none" stroke="#8a1f5c" stroke-width="1.300" stroke-linecap="round"/></svg>',
   cup: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 6h8.500v4a3.500 3.500 0 0 1-3.500 3.500H6A3.500 3.500 0 0 1 2.500 10zM11 7h1.200a1.700 1.700 0 0 1 0 3.400H11M5 3.500V2M8.300 3.500V2"/></svg>'};
 const tag = (cls, name, icon = '') => { const e = document.createElement('div'); e.className = 'lb ' + cls; e.innerHTML = `<div class="in">${name ? `<span class="nm">${esc(name)}</span>` : ''}${icon}</div>`; $('labels').append(e); e.nm = e.querySelector('.nm'); e.icon = !!icon; return e; };
 
@@ -486,8 +665,8 @@ const scene3d = () => {
       if (main && k === 's13') busTags.push([sjwTag, q.x, q.y, 4, 1800]); else if (k === 'baker' || k === 's13' && L.grp === 'sjwbus') busTags.push(main ? [stopTag, q.x, q.y, 4, 0] : [tag('lesser', tidy(n[0])), q.x, q.y, 8, 750]); }); } $('labels').append(stopTag, sjwTag); };
   const stopTag = tag('stop', 'Eamont Street', '<span class="dot main"></span>'), sjwTag = tag('stop', '', '<span class="dot"></span>');
   buildStops(); rebuild = buildStops;
-  const stages = PLAYS.map((P, i) => { const q = xy(P.lat, P.lon), el = tag('theatre', '-', `<span class="mk">${ICON.mask}</span>`); el.play = i; el.style.display = 'none'; return [el, ...q, 16, 0]; });
-  label = () => stages.forEach(([el], i) => { const a = onNow(PLAYS[i])[0]; el.nm.textContent = a ? a.t.replace(/ \((English|Olivier).*/, '') : PLAYS[i].n; }); label();
+  const stages = PLACES.map((P, i) => { const q = xy(P.lat, P.lon), el = tag('theatre k-' + P.k, '-', `<span class="mk">${LAYERS[P.k].icon}</span>`); el.play = i; el.style.display = 'none'; return [el, ...q, 16, 0]; });
+  label = () => stages.forEach(([el], i) => { const P = PLACES[i], a = P.shows && (onNow(P)[0] || P.k === 'events' && comingUp(P)[0]); el.off = P.k === 'events' && !a; el.nm.textContent = a ? a.t.replace(/ \((English|Olivier).*/, '') + (P.k === 'events' && a.from > today() ? ', ' + nice(a.from).replace(/ \d{4}$/, '') : '') : P.n; }); label(); setInterval(() => label(), 6e5);
   /* vehicles: x forward, z up */
   const W = {silver: mat(0xeef0f2, {roughness: .4}), roof: mat(0xb9c0c6, {roughness: .45}), glass: mat(0x23282e, {roughness: .2}), red: mat(0xdc241f, {roughness: .45}), blue: mat(0x1c3f94), dark: mat(0x2a2d31), lamp: new T.MeshBasicMaterial({color: 0xfffbe6}), tail: new T.MeshBasicMaterial({color: 0xff3020}), white: mat(0xffffff)};
   W.glass.emissive = new T.Color(0xffcf7a); lamps.glass = W.glass;
@@ -540,18 +719,25 @@ const scene3d = () => {
         if (veh.get(k)?.stops) o.g.cars[0].scale.setScalar(grow);
         o.el.hidden = false; o.el.classList.toggle('sel', k === sel); o.el.style.zIndex = k === sel ? 5 : LINES[veh.get(k)?.dir]?.kind === 'tube' ? 3 : 4; place(o.el, o.x, o.y, o.z, 0); if (o.el.style.display === 'none') continue;
         const b = box(o.el, LINES[veh.get(k)?.dir]?.kind === 'tube' ? 30 : 56, 28); if (rank > -2e6 && hits(b)) { show(o.el, false); continue; } taken.push(b); spots.push([o.el.sx, o.el.sy - 16, k]); }
-      if (!theatres) for (const [el] of stages) show(el, false);
-      const all = [...tags, ...busTags, ...(theatres ? stages : [])].map(t => [t[0].icon ? 0 : 1, t]).sort((a, b) => a[0] - b[0] || far(a[1][1], a[1][2]) - far(b[1][1], b[1][2])), shown = [];
+      const up = stages.filter(([el], i) => PLACES[i].k === layer && !el.off || (show(el, false), false));
+      const all = [...tags, ...busTags, ...up].map(t => [t[0].icon ? 0 : 1, t]).sort((a, b) => a[0] - b[0] || far(a[1][1], a[1][2]) - far(b[1][1], b[1][2])), shown = [];
       for (const [, [el, x, y, z, max]] of all) { if (!el.icon && !names) { show(el, false); continue; } place(el, x, y, z, max); if (el.style.display === 'none') continue;
-        if (el.play != null) { el.classList.toggle('sel', el.play === play); el.style.zIndex = el.play === play ? 4 : 2; const b = box(el, 15, 15); if (el.play !== play && hits(b)) { show(el, false); continue; } taken.push(box(el, 22, 24)); spots.push([el.sx, el.sy - 12, el.play]); shown.push(el); continue; }
+        if (el.play != null) { el.classList.toggle('sel', el.play === play); el.style.zIndex = el.play === play ? 4 : 2; const b = box(el, 15, 15); if (el.play !== play && hits(b)) { show(el, false); continue; } taken.push(box(el, 25, 25)); spots.push([el.sx, el.sy - 12, el.play]); shown.push(el); continue; }
         if (el.icon) { const b = box(el, 24, 24); if (hits(b)) { show(el, false); continue; } taken.push(b); if (el === gailTag) spots.push([el.sx, el.sy - 13, 'gails']); } shown.push(el); }
-      for (const el of shown) if (el.nm) { const up = el.icon ? 26 : 0, b = box(el, el.nm.textContent.length*8 + 8, 20, up), want = (names || el.play != null) && (el.play === play && play !== null || !hits(b)); show(el.icon ? el.nm : el, want); if (want) taken.push(b); }
+      /* theatre names: try each side of the icon until one is free, starting with the side used last time */
+      for (const el of shown) if (el.play != null) {
+        show(el.nm, true); if (el.txt !== el.nm.textContent) { el.txt = el.nm.textContent; el.w = el.nm.offsetWidth; el.h = el.nm.offsetHeight; }
+        const w = el.w, h = el.h, at = [[-w/2, -28-h], [16, -12-h/2], [-16-w, -12-h/2], [-w/2, 4], [14, -22-h], [-14-w, -22-h], [14, -2], [-14-w, -2]];
+        const fits = i => { const [dx, dy] = at[i]; return !hits([el.sx+dx, el.sy+dy+1, el.sx+dx+w, el.sy+dy+h-1]); };
+        let i = el.side != null && fits(el.side) ? el.side : at.findIndex((_, i) => fits(i)); if (i < 0 && el.play === play) i = 0;
+        show(el.nm, i >= 0); if (i < 0) continue; el.side = i; el.nm.style.textAlign = [0, 3].includes(i) ? 'center' : at[i][0] > 0 ? 'left' : 'right'; const [dx, dy] = at[i]; el.nm.style.transform = `translate(${dx+12}px,${dy+24}px)`; taken.push([el.sx+dx, el.sy+dy, el.sx+dx+w, el.sy+dy+h]); }
+      for (const el of shown) if (el.nm && el.play == null) { const up = el.icon ? 26 : 0, b = box(el, el.nm.textContent.length*8 + 8, 20, up), want = names && !hits(b); show(el.icon ? el.nm : el, want); if (want) taken.push(b); }
       if (!still) map.triggerRepaint(); }};
 };
 
 try {
   const v0 = VIEWS.all;
-  map = new maplibregl.Map({container: 'map', ...tilt({...v0, zoom: v0.zoom - out('all')}), maxPitch: 72, minZoom: 12.5, maxZoom: 19.5, antialias: true, attributionControl: false, maxBounds: [[-0.25, 51.48], [-0.06, 51.58]],
+  map = new maplibregl.Map({container: 'map', ...tilt({...v0, zoom: v0.zoom - out('all')}), maxPitch: 72, minZoom: 11, maxZoom: 19.5, antialias: true, attributionControl: false, maxBounds: [[-0.36, 51.40], [0.09, 51.66]],
     style: {version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
       sources: {omt: {type: 'vector', url: 'https://tiles.openfreemap.org/planet'},
         track: {type: 'geojson', data: lineGeo(LINES.south)}},
@@ -579,7 +765,7 @@ try {
   addEventListener('resize', () => map.setPadding(pad()));
   map.on('rotate', () => $('north').firstElementChild.style.transform = `rotate(${-map.getBearing()}deg)`);
   $('north').firstElementChild.style.transform = `rotate(${-map.getBearing()}deg)`;
-  window.sjw = {PLAYS, onNow, comingUp, askWiki, gails, daylight, map, veh, LINES, view};
+  window.sjw = {PLAYS, PLACES, LAYERS, onNow, comingUp, askWiki, gails, daylight, map, veh, LINES, view};
 } catch (e) { console.error(e); $('map').innerHTML = '<p style="padding:90px 24px;max-width:36em">The 3D map needs a browser with 3D graphics (WebGL) turned on. Live times still work.</p>'; }
 
 /* ---------- dot matrix board ---------- */
