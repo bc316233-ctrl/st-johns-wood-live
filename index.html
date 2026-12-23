@@ -10,7 +10,8 @@
 <style>
 :root{--ink:#17191c;--soft:#5d6166;--sheet:#f1efeb;--line:#d6d2cb;--tube:#6a7278;--bus:#dc241f;--blue:#1c3f94}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;position:fixed;inset:0;width:100%;overscroll-behavior:none;touch-action:none}
+button{touch-action:manipulation}#sheet{touch-action:pan-y}
 body{background:#d5d0c8;color:var(--ink);font:16px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -25,25 +26,23 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
 /* labels drawn over the 3D scene */
 .lb{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;will-change:transform}
 .lb .in{position:absolute;bottom:0;display:flex;flex-direction:column;align-items:center}
-.pill{color:#17191c;background:#fff;border:2px solid #fff;border-radius:99px;padding:3px 13px;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:0 1px 6px #0004}
-.pill i{font-style:normal;font-weight:500;color:#5d6166}
-.stem{width:2px;background:var(--ink)}
+.nm{font:400 14px/1.15 "Hammersmith One","Hanken Grotesk",sans-serif;white-space:nowrap;margin-bottom:3px;color:#17191c;text-shadow:0 0 3px #f4f1ea,0 0 3px #f4f1ea,0 0 5px #f4f1ea}
+.night .nm{color:#f1efe9;text-shadow:0 0 3px #12151e,0 0 3px #12151e,0 0 5px #12151e}
+.lesser .nm{font-size:12.5px;opacity:.85}
+.chip{display:flex;align-items:center;gap:3px;height:22px;padding:0 7px 0 5px;border-radius:7px;background:var(--bus);color:#fff;font:14px/1 "Hammersmith One","Hanken Grotesk",sans-serif;box-shadow:0 0 0 1.5px #fff,0 1px 4px #0006;margin-bottom:5px}
+.tube .chip{padding:0 5px;background:#59636b}
+.sel .chip{box-shadow:0 0 0 3px #ffb01f}
+.dot{width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid #59636b;box-shadow:0 1px 4px #0005}
+.stop .dot{border-color:var(--bus);border-radius:4px}
+.dot.main{width:20px;height:20px;border-width:5px}
+.cup{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#ffdf96;color:#4a2c12;box-shadow:0 0 0 1.5px #fff,0 1px 4px #0005}
 .bd{display:grid;place-items:center;flex:none;border-radius:99px;color:#fff;font:15px/1 "Hammersmith One","Hanken Grotesk",sans-serif;background:var(--tube)}
 .bd.bus{background:var(--bus)}
-.veh .bd{width:34px;height:34px;border:2px solid #fff;box-shadow:0 1px 5px #0005;font-size:14px}
-.veh .pill{font-size:14px;padding:2px 11px;margin-bottom:3px}
-.veh.bus .pill{border-color:var(--bus)}.veh.tube .pill{border-color:var(--tube)}
-.stn .pill{background:#17191c;border-color:#17191c;color:#fff;font-family:"Hammersmith One","Hanken Grotesk",sans-serif;font-weight:400}
-.stn.small .pill{background:#fffc;border-color:transparent;color:#17191c;font-size:13px;padding:1px 9px;box-shadow:none}
-.stn .pill i{color:#ffc44d}
 .bd.two{font-size:12px!important;line-height:1.05;text-align:center}
 #dots{position:absolute;z-index:5;right:16px;top:16px;width:min(430px,calc(100vw - 540px));background:#0b0a08;border-radius:10px;border:5px solid #24262a;box-shadow:0 4px 18px #0006;padding:7px 9px}
 #dots canvas{display:block;width:100%}#dots>div:first-child{position:relative}
 #rows button{position:absolute;left:-5px;right:-5px;border-radius:4px}#rows button:hover,#rows button[aria-pressed=true]{background:#ffb01f2e}#rows button:focus-visible{outline-color:#fff}
-.veh .in{pointer-events:auto;cursor:pointer}
 [hidden]{display:none!important}
-.stn.station .pill{background:var(--tube);color:#fff;font-size:14px;padding:3px 11px;border:2px solid #fff;box-shadow:0 1px 5px #0004}
-.west .in{right:-1px;align-items:flex-end}.shop .in{left:-1px;align-items:flex-start}
 .ctl{position:absolute;top:calc(100% + 14px);right:-5px;display:flex;gap:8px}
 .ctl button{min-height:44px;padding:0 16px;border-radius:14px;background:var(--sheet);color:var(--ink);font-weight:600;box-shadow:0 2px 14px #0003;white-space:nowrap}
 #dots.shut{background:none;box-shadow:none;padding:0;height:0;border-width:0}#dots.shut>div:first-child{display:none}#dots.shut .ctl{top:0;right:0}
@@ -62,7 +61,6 @@ h1,h2{margin:0;font:400 20px/1.15 "Hammersmith One","Hanken Grotesk",sans-serif}
 .row .now{color:var(--bus)}
 button.row:hover b{text-decoration:underline;text-underline-offset:3px}
 a.row{color:inherit;text-decoration:none}.row .go{background:var(--ink);color:#fff;font-weight:600;padding:9px 14px;border-radius:99px;white-space:nowrap}
-.shop .pill{display:block;pointer-events:auto;text-decoration:none;color:#17191c;background:#ffe9b8;border-color:#ffe9b8;font-size:14px}
 section+section{margin-top:14px}
 #foot{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--soft)}
 #warn{margin:0;padding:10px 13px;border-radius:12px;background:var(--ink);color:var(--sheet);font-size:14.5px}
@@ -92,7 +90,7 @@ li span{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-to
   <button id="v-tube" aria-pressed="false">Tube</button>
   <button id="v-bus" aria-pressed="false">274</button>
   <button id="v-sjwbus" aria-pressed="false">13, 113</button>
-  <button id="names" title="Bus stop names">Names on</button>
+  <button id="names" title="Station and stop names">Names off</button>
   <button id="north" aria-label="Turn map to face north"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l5 10H7z" fill="#dc241f"/><path d="M12 22l5-10H7z" fill="#8d9298"/></svg></button>
 </nav>
 <section id="dots" aria-label="Departure board"><div><canvas aria-hidden="true"></canvas><div id="rows"></div></div><div class="ctl"><button id="fold" aria-expanded="true">Hide times</button><button id="above">Bird's eye view</button></div></section>
@@ -173,7 +171,7 @@ const busAt = (L, v, now) => {      // between the last stop and the next one Tf
   const nx = q[i], S = L.stopS, k = nx.i, prev = i ? q[i-1] : null, a = k ? S[k-1] : 0, len = Math.max(1, S[k] - a);
   const seg = prev && prev.i === k-1 ? Math.max(5, (nx.eta - prev.eta)/1000 - 6) : len/PACE + 5, left = (nx.eta - now)/1000;
   if (!i && k < 2 && left > seg*2.5) return null;   // not set off yet
-  return {s: S[k] - len*Math.max(0, Math.min(1, left/seg)), stopped: left < 0, stop: L.nodes[k][0], next: L.nodes[k][0]};
+  return {s: S[k] - len*Math.max(0, Math.min(1, left/seg)), stopped: left < 0, stop: tidy(L.nodes[k][0]), next: tidy(L.nodes[k][0])};
 };
 const spot = (v, now) => { const L = LINES[v.dir]; return L.kind === 'bus' ? busAt(L, v, now) : whereAt(L, (now - v.shown)/1000); };
 const whereAt = (L, T) => {        // T = seconds relative to our stop; null when off the map
@@ -255,10 +253,8 @@ const gails = (now = Date.now()) => {
 /* ---------- sheet ---------- */
 const clock = t => new Date(t).toLocaleTimeString('en-GB', {timeZone:'Europe/London', hour:'2-digit', minute:'2-digit'});
 const mins = t => { const s = (t - Date.now())/1000; return s < 30 ? 'Due' : Math.max(1, Math.round(s/60)) + ' min'; };
-const next = dir => [...veh.values()].filter(v => v.dir === dir && v.eta && v.eta - Date.now() > -20000).sort((a, b) => a.eta - b.eta);
 const badge = t => `<span class="bd ${t === 'Jub' ? '' : 'bus'}">${t}</span>`;
 const soon = kind => [...veh.values()].filter(v => LINES[v.dir].grp === kind && v.eta && v.eta - Date.now() > -15000).sort((a, b) => a.eta - b.eta);
-const nextIn = kind => { const v = soon(kind)[0]; if (!v) return ''; const m = mins(v.eta); return m === 'Due' ? (v.eta < Date.now() ? 'here now' : 'due now') : 'in ' + m; };
 let html = '';
 const draw = () => {
   $('warn').innerHTML = demo ? 'Demo times, not real. <button id="live">Go back to live</button>'
@@ -286,6 +282,8 @@ $('sheet').addEventListener('click', e => {
   else if (b.id === 'live') { demo = false; veh.clear(); load(); }
   draw();
 });
+
+for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), {passive: false});   // no page zoom on iPhone
 
 /* ---------- map ---------- */
 const px = m => { const k = z => m * 2**z * 2.054e-5; return k; };
@@ -331,7 +329,7 @@ const flyTo = k => { const v = veh.get(k), L = v && LINES[v.dir], w = v && spot(
   map[still ? 'jumpTo' : 'easeTo']({center: ll(p.x, p.y), ...tilt({zoom: (tube ? 17.2 : 18) - out(L.kind), pitch: 62, bearing: brg}), padding: pad(), duration: 1500}); };
 
 /* ---------- London daylight ---------- */
-let lamps = null;
+let spots = [], lamps = null, gailTag = null;
 const sunAt = t => {                 // where the sun is over St John's Wood: height and compass bearing in degrees
   const R = Math.PI/180, d = t/864e5 + 2440587.5 - 2451545, M = R*(357.5291 + .98560028*d), lam = M + R*(1.9148*Math.sin(M) + .02*Math.sin(2*M) + 102.9372) + Math.PI, e = R*23.4397,
     dec = Math.asin(Math.sin(e)*Math.sin(lam)), ra = Math.atan2(Math.sin(lam)*Math.cos(e), Math.cos(lam)), H = R*(280.16 + 360.9856235*d + O[1]) - ra, la = R*O[0];
@@ -356,12 +354,15 @@ const daylight = (t = Date.now()) => {
   }
   return {alt: Math.round(alt*10)/10, az: Math.round(az)};
 };
-const tags = []; let tubePill, names = true;
-try { names = localStorage.getItem('sjw-names') !== 'off'; } catch {}
+const tags = []; let names = false;
+try { names = localStorage.getItem('sjw-names-2') === 'on'; } catch {}
 const showNames = () => $('names').textContent = 'Names ' + (names ? 'on' : 'off');
-$('names').onclick = () => { names = !names; showNames(); try { localStorage.setItem('sjw-names', names ? 'on' : 'off'); } catch {} if (map) map.triggerRepaint(); };
+$('names').onclick = () => { names = !names; showNames(); try { localStorage.setItem('sjw-names-2', names ? 'on' : 'off'); } catch {} if (map) map.triggerRepaint(); };
 showNames();
-const tag = (cls, inner, stem) => { const e = document.createElement('div'); e.className = 'lb ' + cls; e.innerHTML = `<div class="in">${inner}<div class="stem" style="height:${stem}px"></div></div>`; $('labels').append(e); return e; };
+const ICON = {bus: '<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M4 1h8a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1v1.5h-2V13H5v1.5H3V13a1 1 0 0 1-1-1V3a2 2 0 0 1 2-2zm-.5 3v4h9V4zM5 9.6a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm6 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
+  tube: '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M8 1c3.6 0 5.5 1.6 5.5 5v4.5a2 2 0 0 1-2 2l1.500 2.300h-2L9.600 12.500H6.400L5 14.800H3l1.500-2.300a2 2 0 0 1-2-2V6C2.500 2.600 4.400 1 8 1zM4.300 5v3h7.400V5zM5.300 9.300a.9.9 0 1 0 0 1.800.9.9 0 0 0 0-1.800zm5.400 0a.9.9 0 1 0 0 1.800.9.9 0 0 0 0-1.800z"/></svg>',
+  cup: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 6h8.500v4a3.500 3.500 0 0 1-3.500 3.500H6A3.500 3.500 0 0 1 2.500 10zM11 7h1.200a1.700 1.700 0 0 1 0 3.400H11M5 3.500V2M8.300 3.500V2"/></svg>'};
+const tag = (cls, name, icon = '') => { const e = document.createElement('div'); e.className = 'lb ' + cls; e.innerHTML = `<div class="in">${name ? `<span class="nm">${esc(name)}</span>` : ''}${icon}</div>`; $('labels').append(e); e.nm = e.querySelector('.nm'); e.icon = !!icon; return e; };
 
 const scene3d = () => {
   const T = THREE, scene = new T.Scene(), cam = new T.Camera(), mat = (c, o) => new T.MeshStandardMaterial({color: c, roughness: .6, ...o});
@@ -385,14 +386,14 @@ const scene3d = () => {
   piers.frustumCulled = caps.frustumCulled = false; scene.add(piers, caps);
   TUBE.forEach((s, i) => { const q = along(base, L.stopS[i]), g = new T.Group(); g.position.set(q.x, q.y, H); g.rotation.z = q.h; for (const y of [-12, 12]) { box(g, mat(0xe9e6df), 226, 7.5, 1.6, 0, y, .4); box(g, glow, 226, .5, .2, 0, y - Math.sign(y)*3.4, 1.3); box(g, mat(0x3b4046), 110, 5.4, .5, 0, y*1.06, 8); for (const x of [-50,-17,17,50]) box(g, mat(0x3b4046), .7, .7, 7, x, y*1.12, 4.6); } scene.add(g); });
   /* GAIL's */
-  const gq = xy(GAILS.lat, GAILS.lon), gTag = tag('shop', `<a class="pill" title="See how busy on Google Maps" tabindex="-1" target="_blank" rel="noopener" href="${GAILS.url}"></a>`, 30), gPill = gTag.querySelector('.pill'); tags.push([gTag, ...gq, 14, 1800]);
+  const gq = xy(GAILS.lat, GAILS.lon); tags.push([gailTag = tag('shop', "GAIL's", `<span class="cup">${ICON.cup}</span>`), ...gq, 14, 1800]);
   /* bus stops */
   let busStops = new T.Group(), busTags = []; const red = mat(0xdc241f), post = mat(0x3b4046), pane = mat(0xd8dde0, {transparent: true, opacity: .55});
   const buildStops = () => { scene.remove(busStops); busTags.forEach(t => t[0].remove()); busStops = new T.Group(); busTags = []; scene.add(busStops);
     const had = new Set(); for (const k of BUSKEYS) { const L = LINES[k]; L.nodes.forEach((n, i) => { const q = along(L, L.stopS[i]), id = Math.round(n[1]*4e3) + ',' + Math.round(n[2]*4e3); if (had.has(id) || Math.hypot(q.x, q.y) > 5500) return; had.add(id); const g = new T.Group(), main = i === L.e; g.position.set(q.x - Math.sin(q.h)*9, q.y + Math.cos(q.h)*9, 0); g.rotation.z = q.h;
       box(g, post, .5, .5, 7, 0, 0, 3.5); box(g, red, 2.4, .5, 2.4, 0, 0, 7.6); if (main) { box(g, red, 12, 4, .6, -9, 1, 6); box(g, pane, 12, .3, 4.6, -9, 2.8, 3); } busStops.add(g);
-      if (main && k === 's13') busTags.push([sjwTag, q.x, q.y, 6, 0]); else if (k === 'baker' || k === 's13' && L.grp === 'sjwbus') busTags.push(main ? [stopTag, q.x, q.y, 6, 0] : [tag('stn small', `<div class="pill">${esc(tidy(n[0]))}</div>`, 14), q.x, q.y, 8, 750]); }); } $('labels').append(stopTag, sjwTag); };
-  const stopTag = tag('stn', '<div class="pill"></div>', 74), stopPill = stopTag.querySelector('.pill'), sjwTag = tag('stn west', '<div class="pill"></div>', 12), sjwPill = sjwTag.querySelector('.pill');
+      if (main && k === 's13') busTags.push([sjwTag, q.x, q.y, 4, 1800]); else if (k === 'baker' || k === 's13' && L.grp === 'sjwbus') busTags.push(main ? [stopTag, q.x, q.y, 4, 0] : [tag('lesser', tidy(n[0])), q.x, q.y, 8, 750]); }); } $('labels').append(stopTag, sjwTag); };
+  const stopTag = tag('stop', 'Eamont Street', '<span class="dot main"></span>'), sjwTag = tag('stop', '', '<span class="dot"></span>');
   buildStops(); rebuild = buildStops;
   /* vehicles: x forward, z up */
   const W = {silver: mat(0xeef0f2, {roughness: .4}), roof: mat(0xb9c0c6, {roughness: .45}), glass: mat(0x23282e, {roughness: .2}), red: mat(0xdc241f, {roughness: .45}), blue: mat(0x1c3f94), dark: mat(0x2a2d31), lamp: new T.MeshBasicMaterial({color: 0xfffbe6}), tail: new T.MeshBasicMaterial({color: 0xff3020}), white: mat(0xffffff)};
@@ -422,33 +423,35 @@ const scene3d = () => {
       if (!bus && now - v.eta > L.nodes[L.nodes.length-1][3]*1000) { veh.delete(k); continue; }
       let o = live.get(k);
       if (!w || bus && Math.hypot(...(({x, y}) => [x, y])(along(L, w.s))) > 5500) { if (o) o.g.visible = false, o.el.hidden = true; continue; }
-      if (!o) { const g = make(L.kind), el = tag('veh ' + L.kind, `<div class="pill"></div><span class="bd ${L.kind === 'bus' ? 'bus' : ''}">${L.route}</span>`, 10); o = {g, el, pill: el.querySelector('.pill')}; el.onclick = () => pick(k); live.set(k, o); }
+      if (!o) { const g = make(L.kind), el = tag('veh ' + L.kind, '', `<span class="chip">${ICON[L.kind]}${L.kind === 'bus' ? L.route : ''}</span>`); o = {g, el}; live.set(k, o); }
       o.g.visible = true; o.s = w.s; o.w = w;
       const sp = carLen*1.8; o.g.cars.forEach((c, i) => { const q = along(L, w.s + (L.kind === 'tube' ? (3-i)*sp : 0)); c.position.set(q.x, q.y, L.H); c.rotation.z = q.h; });
       const q = along(L, w.s); o.x = q.x; o.y = q.y; o.z = L.H + (L.kind === 'tube' ? 5 : 9);
-      const left = v.eta ? v.eta - now : -1e9, txt = bus && left < -20000 ? esc(v.dest) : left > 0 ? `${esc(v.dest)} <i>${mins(v.eta)}</i>` : left > -20000 && (bus || w.stopped) ? `${esc(v.dest)} <i>here now</i>` : `${esc(v.dest)} <i>left</i>`;
-      if (o.txt !== txt) o.pill.innerHTML = o.txt = txt;
       if (follow && k === sel && t > flying) map.setCenter(ll(q.x, q.y));
     }
     for (const [k, o] of live) if (!veh.has(k)) { o.g.traverse(m => m.geometry && m.geometry.dispose()); scene.remove(o.g); o.el.remove(); live.delete(k); } };
   const place = (el, x, y, z, max) => { v4.set(x, y, z, 1).applyMatrix4(proj); const c = map.getContainer(), sx = (v4.x/v4.w+1)/2*c.clientWidth, sy = (1-v4.y/v4.w)/2*c.clientHeight;
-    const on = v4.w > 0 && sx > -80 && sx < c.clientWidth+80 && sy > 40 && sy < c.clientHeight+60 && (!max || Math.hypot(x - camAt[0], y - camAt[1]) < max); el.style.display = on ? '' : 'none'; if (on) el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`; };
-  let camAt = [0, 0]; const L2 = k => LINES[veh.get(k)?.dir]?.grp === 'sjwbus';
-  TUBE.forEach((s, i) => { const q = along(base, L.stopS[i]), main = i === 3; tags.push([tag('stn' + (main ? '' : ' small station'), `<div class="pill">${esc(s[0])}</div>`, main ? 74 : 30), q.x, q.y, H + 8, 0]); if (main) tubePill = tags[tags.length-1][0].querySelector('.pill'); });
+    const on = v4.w > 0 && sx > -80 && sx < c.clientWidth+80 && sy > 40 && sy < c.clientHeight+60 && (!max || Math.hypot(x - camAt[0], y - camAt[1]) < max); el.style.display = on ? '' : 'none'; el.sx = sx; el.sy = sy; if (on) el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`; };
+  let camAt = [0, 0];
+  TUBE.forEach((s, i) => { const q = along(base, L.stopS[i]); tags.push([tag('station', s[0], `<span class="dot${i === 3 ? ' main' : ''}"></span>`), q.x, q.y, H + 4, 0]); });
   return {id: 'live', type: 'custom', renderingMode: '3d',
     onAdd(m, gl) { renderer = new T.WebGLRenderer({canvas: m.getCanvas(), context: gl, antialias: true}); renderer.autoClear = false; renderer.outputEncoding = T.sRGBEncoding;
       const o = maplibregl.MercatorCoordinate.fromLngLat([O[1], O[0]], 0), k = o.meterInMercatorCoordinateUnits(); this.local = new T.Matrix4().makeTranslation(o.x, o.y, o.z).scale(new T.Vector3(k, -k, k)); },
     render(gl, matrix) { update(); proj.fromArray(matrix).multiply(this.local); cam.projectionMatrix.copy(proj); cam.projectionMatrixInverse.copy(proj).invert(); renderer.resetState(); renderer.render(scene, cam);
       const c = map.getCenter(); camAt = xy(c.lat, c.lng);
-      const setPin = (el, name, kind) => { const n = nextIn(kind), h = esc(name) + (n ? ` <i>${kind === 'tube' ? 'tube' : 'bus'} ${n}</i>` : ''); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } };
-      const gt = `GAIL's <i>${gails().open ? 'open ' : ''}${gails().text}</i>`; if (gPill.dataset.h !== gt) { gPill.dataset.h = gt; gPill.innerHTML = gt; }
-      setPin(tubePill, "St John's Wood", 'tube'); setPin(stopPill, 'Eamont Street', 'bus'); setPin(sjwPill, '13, 113', 'sjwbus');
-      const firsts = [next('baker')[0], next('camden')[0]].map(v => v && v.key), grow = 2.5*Math.max(1, Math.min(2.6, 2**(17 - map.getZoom())));
-      const taken = [], small = [], hits = b => taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
-      const boxOf = el => { const m = el.style.transform.match(/-?[\d.]+/g); if (!m) return [0, 0, 0, 0]; const i = el.firstElementChild, w = el.w ||= i.offsetWidth, h = el.h ||= i.offsetHeight, west = el.classList.contains('west'), east = el.classList.contains('shop'), x = +m[0] - (west ? w : east ? 0 : w/2); return [x - 3, m[1] - h, x + w + 3, +m[1] - h + 32]; };
-      for (const [el, x, y, z, max] of [...tags, ...busTags]) { const sm = el.classList.contains('small'); const rail = el.classList.contains('station'); if (sm && !rail && !names) { el.style.display = 'none'; continue; } place(el, x, y, z, max); if (el.style.display !== 'none') { if (sm) small.push([Math.hypot(x - camAt[0], y - camAt[1]) - (rail ? 1e6 : 0), el]); else { el.w = 0; taken.push(boxOf(el)); } } }
-      small.sort((a, b) => a[0] - b[0]); for (const [, el] of small) { const b = boxOf(el); if (hits(b)) el.style.display = 'none'; else taken.push(b); }   // nearest name wins
-      for (const [k, o] of live) if (o.g.visible) { o.el.hidden = false; if (veh.get(k)?.stops) o.g.cars[0].scale.setScalar(grow); place(o.el, o.x, o.y, o.z, k === sel || firsts.includes(k) ? 0 : L2(k) ? 900 : 1800); o.el.style.zIndex = k === sel ? 3 : 1; }
+      const firsts = ['tube','bus','sjwbus'].flatMap(g => soon(g).slice(0, 2)).map(v => v.key), grow = 2.5*Math.max(1, Math.min(2.6, 2**(17 - map.getZoom())));
+      /* markers: trains and buses first, then stop icons, then names; anything that would overlap is left out */
+      const taken = [], hits = b => taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]), far = (x, y) => Math.hypot(x - camAt[0], y - camAt[1]);
+      const box = (el, w, h, up = 0) => [el.sx - w/2, el.sy - up - h, el.sx + w/2, el.sy - up], show = (el, on) => { el.style.display = on ? '' : 'none'; };
+      spots = [];
+      for (const [rank, k, o] of [...live].filter(([, o]) => o.g.visible).map(([k, o]) => [k === sel ? -2e6 : firsts.includes(k) ? -1e6 : far(o.x, o.y), k, o]).sort((a, b) => a[0] - b[0])) {
+        if (veh.get(k)?.stops) o.g.cars[0].scale.setScalar(grow);
+        o.el.hidden = false; o.el.classList.toggle('sel', k === sel); o.el.style.zIndex = k === sel ? 4 : 3; place(o.el, o.x, o.y, o.z, 0); if (o.el.style.display === 'none') continue;
+        const b = box(o.el, LINES[veh.get(k)?.dir]?.kind === 'tube' ? 30 : 56, 28); if (rank > -2e6 && hits(b)) { show(o.el, false); continue; } taken.push(b); spots.push([o.el.sx, o.el.sy - 16, k]); }
+      const all = [...tags, ...busTags].map(t => [t[0].icon ? 0 : 1, t]).sort((a, b) => a[0] - b[0] || far(a[1][1], a[1][2]) - far(b[1][1], b[1][2])), shown = [];
+      for (const [, [el, x, y, z, max]] of all) { if (!el.icon && !names) { show(el, false); continue; } place(el, x, y, z, max); if (el.style.display === 'none') continue;
+        if (el.icon) { const b = box(el, 24, 24); if (hits(b)) { show(el, false); continue; } taken.push(b); if (el === gailTag) spots.push([el.sx, el.sy - 13, 'gails']); } shown.push(el); }
+      for (const el of shown) if (el.nm) { const up = el.icon ? 26 : 0, b = box(el, el.nm.textContent.length*8 + 8, 20, up), want = names && !hits(b); show(el.icon ? el.nm : el, want); if (want) taken.push(b); }
       if (!still) map.triggerRepaint(); }};
 };
 
@@ -475,6 +478,9 @@ try {
   map.on('error', e => console.warn(e.error && e.error.message));
   const stop = e => { if (e.originalEvent) { follow = false; if (sel) draw(); } };
   map.on('dragstart', stop);
+  const nearest = p => spots.map(([x, y, k]) => [Math.hypot(x - p.x, y - p.y), k]).sort((a, b) => a[0] - b[0]).find(a => a[0] < 28)?.[1];
+  map.on('click', e => { const k = nearest(e.point); if (k === 'gails') window.open(GAILS.url, '_blank', 'noopener'); else if (k) pick(k); });
+  map.on('mousemove', e => { map.getCanvas().style.cursor = nearest(e.point) ? 'pointer' : ''; });
   map.on('style.load', () => { map.addLayer(scene3d()); map.setPadding(pad()); daylight(); });
   if (still) setInterval(() => map.triggerRepaint(), 1000);
   addEventListener('resize', () => map.setPadding(pad()));
