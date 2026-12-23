@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>St John's Wood live</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hammersmith+One&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{--ink:#17191c;--soft:#5d6166;--sheet:#f1efeb;--line:#d6d2cb;--tube:#6a7278;--bus:#dc241f;--blue:#1c3f94}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#d5d0c8;color:var(--ink);font:16px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#map{position:absolute;inset:0}
+#labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#bar{position:absolute;z-index:5;top:max(12px,env(safe-area-inset-top));left:12px;display:flex;gap:4px;padding:5px;background:var(--sheet);border-radius:18px;box-shadow:0 2px 14px #0003;max-width:calc(100% - 24px)}
+#bar button{min-height:44px;padding:0 13px;border-radius:14px;font-weight:600;white-space:nowrap}
+#bar button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+#bar #names{border-left:1px solid var(--line);border-radius:0;color:var(--soft)}
+#north{width:44px;padding:0!important;display:grid;place-items:center;flex:none}
+#north svg{display:block}
+/* labels drawn over the 3D scene */
+.lb{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;will-change:transform}
+.lb .in{position:absolute;bottom:0;display:flex;flex-direction:column;align-items:center}
+.pill{color:#17191c;background:#fff;border:2px solid #fff;border-radius:99px;padding:3px 13px;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:0 1px 6px #0004}
+.pill i{font-style:normal;font-weight:500;color:#5d6166}
+.stem{width:2px;background:var(--ink)}
+.bd{display:grid;place-items:center;flex:none;border-radius:99px;color:#fff;font:15px/1 "Hammersmith One","Hanken Grotesk",sans-serif;background:var(--tube)}
+.bd.bus{background:var(--bus)}
+.veh .bd{width:34px;height:34px;border:2px solid #fff;box-shadow:0 1px 5px #0005;font-size:14px}
+.veh .pill{font-size:14px;padding:2px 11px;margin-bottom:3px}
+.veh.bus .pill{border-color:var(--bus)}.veh.tube .pill{border-color:var(--tube)}
+.stn .pill{background:#17191c;border-color:#17191c;color:#fff;font-family:"Hammersmith One","Hanken Grotesk",sans-serif;font-weight:400}
+.stn.small .pill{background:#fffc;border-color:transparent;color:#17191c;font-size:13px;padding:1px 9px;box-shadow:none}
+.stn .pill i{color:#ffc44d}
+.bd.two{font-size:12px!important;line-height:1.05;text-align:center}
+#dots{position:absolute;z-index:5;right:16px;top:16px;width:min(430px,calc(100vw - 540px));background:#0b0a08;border-radius:10px;border:5px solid #24262a;box-shadow:0 4px 18px #0006;padding:7px 9px}
+#dots canvas{display:block;width:100%}#dots>div{position:relative}
+#rows button{position:absolute;left:-5px;right:-5px;border-radius:4px}#rows button:hover,#rows button[aria-pressed=true]{background:#ffb01f2e}#rows button:focus-visible{outline-color:#fff}
+.veh .in{pointer-events:auto;cursor:pointer}
+[hidden]{display:none!important}
+.stn.station .pill{background:var(--tube);color:#fff;font-size:14px;padding:3px 11px;border:2px solid #fff;box-shadow:0 1px 5px #0004}
+.west .in{right:-1px;align-items:flex-end}.shop .in{left:-1px;align-items:flex-start}
+#above{position:absolute;top:calc(100% + 14px);right:-5px;min-height:44px;padding:0 17px;border-radius:14px;background:var(--sheet);color:var(--ink);font-weight:600;box-shadow:0 2px 14px #0003;white-space:nowrap}
+body.night{--sheet:#1d212b;--ink:#eceae4;--soft:#a9aeb8;--line:#3a404d;--tube:#7a838a;background:#171b28}
+/* sheet */
+#sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;background:var(--sheet);border-radius:24px 24px 0 0;box-shadow:0 -4px 24px #0003;padding:14px 18px max(14px,env(safe-area-inset-bottom));max-height:62%;overflow:auto}
+h1,h2{margin:0;font:400 20px/1.15 "Hammersmith One","Hanken Grotesk",sans-serif}
+.hd{display:flex;align-items:center;gap:11px;margin-bottom:4px}
+.hd .bd{width:40px;height:40px;font-size:15px}
+.hd small{display:block;font:500 14px/1.3 "Hanken Grotesk",sans-serif;color:var(--soft)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:52px;padding:5px 0;border-top:1px solid var(--line)}
+.row b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row span{font-size:14px;color:var(--soft)}
+.row .n{font:400 32px/1 "Hammersmith One","Hanken Grotesk",sans-serif;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.row .n small{font-size:15px;margin-left:4px}
+.row .now{color:var(--bus)}
+button.row:hover b{text-decoration:underline;text-underline-offset:3px}
+a.row{color:inherit;text-decoration:none}.row .go{background:var(--ink);color:#fff;font-weight:600;padding:9px 14px;border-radius:99px;white-space:nowrap}
+.shop .pill{display:block;pointer-events:auto;text-decoration:none;color:#17191c;background:#ffe9b8;border-color:#ffe9b8;font-size:14px}
+section+section{margin-top:14px}
+#foot{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--soft)}
+#warn{margin:0;padding:10px 13px;border-radius:12px;background:var(--ink);color:var(--sheet);font-size:14.5px}
+#warn button{text-decoration:underline;font-weight:600;min-height:32px}
+#warn:empty{display:none}#warn:not(:empty)+#body:not(:empty){margin-top:12px}
+#back,#loc{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center}
+#back{margin-left:-12px;margin-right:-6px}#loc{background:var(--line);margin-left:auto}#loc[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+.state{display:flex;align-items:center;gap:10px;margin:10px 0 16px;font-weight:500}
+.state::before{content:"";width:11px;height:11px;border-radius:9px;background:var(--c)}
+ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+li{border-top:4px solid var(--c);padding:16px 8px 0 0;position:relative;font-weight:600;line-height:1.2}
+li::before{content:"";position:absolute;top:-11px;left:0;width:10px;height:10px;border:4px solid var(--c);border-radius:50%;background:var(--sheet)}
+li:first-child::before{background:var(--c)}
+li span{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-top:3px}
+@media(min-width:760px){#sheet{left:16px;right:auto;bottom:16px;width:390px;border-radius:24px;max-height:calc(100% - 110px)}#bar{left:16px;top:16px}}
+@media(min-width:760px) and (max-width:959px){#dots{top:84px;width:calc(100vw - 440px)}}
+@media(max-width:759px){#dots{left:12px;right:12px;top:calc(max(12px,env(safe-area-inset-top)) + 62px);width:auto;max-width:430px;padding:5px 7px;border-width:4px}#sheet{max-height:46%}.row{min-height:50px;padding:4px 0}.hd .bd{width:34px;height:34px;font-size:13px}h1,h2{font-size:18px}.row .n{font-size:27px}section+section{margin-top:8px}}
+@media(max-width:420px){#bar{gap:0}#bar button{padding:0 7px;font-size:14px}#bar #north{width:36px}}
+.maplibregl-ctrl-attrib{font-size:11px}
+</style>
+</head>
+<body>
+<div id="map" aria-label="3D map of St John's Wood with moving trains and buses"></div>
+<div id="labels" aria-hidden="true"></div>
+<nav id="bar" aria-label="Map views">
+  <button id="v-all" aria-pressed="true">Overview</button>
+  <button id="v-tube" aria-pressed="false">Tube</button>
+  <button id="v-bus" aria-pressed="false">274</button>
+  <button id="v-sjwbus" aria-pressed="false">13, 113</button>
+  <button id="names" title="Bus stop names">Names on</button>
+  <button id="north" aria-label="Turn map to face north"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l5 10H7z" fill="#dc241f"/><path d="M12 22l5-10H7z" fill="#8d9298"/></svg></button>
+</nav>
+<section id="dots" aria-label="Departure board"><div><canvas aria-hidden="true"></canvas><div id="rows"></div></div><button id="above">Bird's eye view</button></section>
+<main id="sheet" hidden><p id="warn" role="status"></p><div id="body"></div></main>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const TFL = 'https://api.tfl.gov.uk';
+
+/* ---------- places: [name, lat, lon, seconds before(-)/after(+) our stop] ---------- */
+const SJW = [51.534521, -0.173948];
+const O = SJW, MX = 111320 * Math.cos(O[0] * Math.PI / 180), MY = 111250;
+const xy = (lat, lon) => [(lon - O[1]) * MX, (lat - O[0]) * MY];
+const ll = (x, y) => [O[1] + x / MX, O[0] + y / MY];
+const TUBE = [['West Hampstead',51.546638,-0.191059],['Finchley Road',51.546825,-0.179845],['Swiss Cottage',51.543681,-0.174894],
+  ["St John's Wood",...SJW],['Baker Street',51.522883,-0.15713],['Bond Street',51.514304,-0.149723],['Green Park',51.506947,-0.142787]];
+const stops = t => t.split(';').map(x => { const [n, a, b] = x.split('|'); return [n, +a, +b]; });
+const withT = (a, t) => a.map((s, i) => [...s, t[i]]);
+const LINES = {
+  south: {kind:'tube', H:31, off:3.6, nodes: withT(TUBE, [-240,-165,-85,0,170,300,420])},
+  north: {kind:'tube', H:31, off:3.6, nodes: withT([...TUBE].reverse(), [-420,-300,-170,0,90,160,240])},
+  baker: {kind:'bus', H:0, off:-3, nodes: stops("Angel Islington|51.53083|-0.10423;Chapel Market|51.5344|-0.10805;Penton Street / Islington Police Station|51.53403|-0.11093;Copenhagen Street|51.53552|-0.11132;Hemingford Road|51.53671|-0.11487;Caledonian Road / Copenhagen Street|51.53777|-0.1166;Story Street|51.54034|-0.11704;Caledonian Road & Barnsbury Station|51.54283|-0.1175;H M Prison Pentonville|51.54609|-0.11805;Market Road Gardens|51.54677|-0.1196;York Way Estate|51.54518|-0.1255;Brewery Road|51.54434|-0.12611;Agar Grove|51.54329|-0.12765;Murray Street|51.54303|-0.13115;Agar Grove Estate|51.54263|-0.13345;Camden Road Station|51.54112|-0.13789;Camden Town Station / Camden Street|51.54|-0.14063;Camden Town Station / Bayham Street|51.53867|-0.14092;Arlington Road|51.53665|-0.14266;Parkway|51.53633|-0.1446;Gloucester Avenue|51.53739|-0.14769;Regent's Park Road|51.53804|-0.15131;Zsl London Zoo|51.53736|-0.15396;Wells Rise|51.53606|-0.16023;Avenue Road|51.53517|-0.16296;Eamont Street|51.53356|-0.16548;Prince Albert Rd / Lord's Cricket Ground|51.53121|-0.16696;London Central Mosque|51.52937|-0.16686;Alpha Close|51.52756|-0.16467;London Business School|51.5261|-0.16202;Dorset Street|51.51997|-0.15646;Portman Square|51.51711|-0.15514")},
+  camden: {kind:'bus', H:0, off:-3, nodes: stops("Lancaster Gate Station|51.51213|-0.17603;Victoria Gate|51.51223|-0.17152;Hyde Park Street|51.51257|-0.16703;Marble Arch / Bayswater Road|51.51312|-0.16224;Marble Arch Station|51.51368|-0.15675;Orchard Street / Selfridges|51.51461|-0.15422;Portman Square|51.51674|-0.15514;York Street|51.52066|-0.15693;Baker Street Station|51.52284|-0.15795;Rudolf Steiner House|51.52509|-0.16033;Alpha Close|51.52709|-0.16415;London Central Mosque|51.52925|-0.16701;Prince Albert Rd / Lord's Cricket Ground|51.53141|-0.16707;Eamont Street|51.53333|-0.16588;Avenue Road|51.53467|-0.16435;Primrose Hill / Zsl London Zoo|51.53658|-0.15861;Albert Terrace / Zsl London Zoo|51.53788|-0.15498;Regent's Park Road|51.53819|-0.15226;Gloucester Avenue|51.5374|-0.14736;Parkway|51.53753|-0.14539;Camden High Street|51.53874|-0.14345;Camden Town / Camden Road|51.54037|-0.14042;Camden Road Station|51.54124|-0.13897;St Pancras Way|51.54234|-0.13644;Agar Grove Estate|51.54254|-0.13417;Murray Street|51.54312|-0.13105;York Way|51.5434|-0.127;Brewery Road|51.54421|-0.12627;York Way Estate|51.54537|-0.12556;Caledonian Road / Market Road Gardens|51.5469|-0.11943;H M Prison Pentonville|51.54532|-0.1178;Caledonian Road & Barnsbury Station|51.54187|-0.1172;Story Street|51.53996|-0.11686;Caledonian Road / Copenhagen Street|51.53732|-0.11643;Hemingford Road|51.53674|-0.11454;Barnsbury Road|51.53533|-0.11109;Liverpool Road / Chapel Market|51.53451|-0.1082")}
+};
+/* smooth curve through the stops, with distance along it */
+{ const QS = "Queen's Grove|51.53678|-0.17614;St John's Wood Station|51.53409|-0.17376;Baker Street Station|51.52284|-0.15795", QN = "Baker Street Station|51.52284|-0.15795;St John's Wood Station|51.53371|-0.17362;Queen's Grove|51.53684|-0.17647";
+  for (const n of ['13', '113']) { LINES['s' + n] = {kind:'bus', H:0, off:-3, route: n, grp:'sjwbus', home:'490005318C', nodes: stops(QS)}; LINES['n' + n] = {kind:'bus', H:0, off:-3, route: n, grp:'sjwbus', home:'490000222B', nodes: stops(QN)}; }
+  LINES.south.grp = LINES.north.grp = 'tube'; LINES.south.route = LINES.north.route = 'Jub';
+  Object.assign(LINES.baker, {route:'274', grp:'bus', home:'490006302W'}); Object.assign(LINES.camden, {route:'274', grp:'bus', home:'490006302N'}); }
+const BUSDIR = {'274outbound':'baker', '274inbound':'camden', '13outbound':'s13', '13inbound':'n13', '113outbound':'s113', '113inbound':'n113'}, BUSKEYS = Object.values(BUSDIR);
+const plain = t => String(t || '').toLowerCase().replace(/[.'’]/g, '');
+const homeOf = (L, nodes) => { const i = nodes.findIndex(n => n[3] && n[3] === L.home); return i >= 0 ? i : nodes.findIndex(n => plain(n[0]) === (L.grp === 'bus' ? 'eamont street' : 'st johns wood station')); };
+const curve = L => {
+  const P = L.nodes.map(n => xy(n[1], n[2])), pts = [];
+  L.at = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[i-1] || P[i], b = P[i], c = P[i+1], d = P[i+2] || c, N = 24;
+    L.at.push(pts.length);
+    for (let k = 0; k < N; k++) { const t = k / N, f = j => {
+      const m1 = (c[j]-a[j])*.4, m2 = (d[j]-b[j])*.4, t2 = t*t, t3 = t2*t;
+      return (2*t3-3*t2+1)*b[j] + (t3-2*t2+t)*m1 + (3*t2-2*t3)*c[j] + (t3-t2)*m2; };
+      pts.push([f(0), f(1)]); }
+  }
+  L.at.push(pts.length); pts.push(P[P.length-1]);
+  L.pts = pts; L.cum = [0];
+  for (let i = 1; i < pts.length; i++) L.cum.push(L.cum[i-1] + Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]));
+  L.len = L.cum[L.cum.length-1];
+  L.stopS = L.at.map(i => L.cum[i]); L.e = homeOf(L, L.nodes);
+};
+Object.values(LINES).forEach(curve);
+/* TfL's own road-by-road line for the 274, when it loads */
+const roadLine = (L, seq) => {
+  const st = seq.stopPointSequences[0].stopPoint.map(p => [p.name, p.lat, p.lon, p.id]), raw = JSON.parse(seq.lineStrings[0])[0].map(c => xy(c[1], c[0]));
+  const pts = raw.filter((p, i) => !i || Math.hypot(p[0]-raw[i-1][0], p[1]-raw[i-1][1]) > .5), cum = [0];
+  if (pts.length < 20 || homeOf(L, st) < 0) return;
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i-1] + Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]));
+  let last = 0; const stopS = st.map((n, k) => { const q = xy(n[1], n[2]), reach = k ? 250 + 2.5*Math.hypot(...xy(st[k-1][1], st[k-1][2]).map((v, j) => v - q[j])) : 300; let best = 1e9, bs = last;
+    for (let i = 1; i < pts.length; i++) { if (cum[i] < last) continue; if (cum[i-1] > last + reach) break; const a = pts[i-1], b = pts[i], l = cum[i]-cum[i-1], f = Math.max(0, Math.min(1, ((q[0]-a[0])*(b[0]-a[0]) + (q[1]-a[1])*(b[1]-a[1]))/(l*l))), d = Math.hypot(a[0]+(b[0]-a[0])*f-q[0], a[1]+(b[1]-a[1])*f-q[1]); if (d < best - 1) { best = d; bs = Math.max(last, cum[i-1]+l*f); } }
+    return last = bs; });
+  Object.assign(L, {nodes: st, pts, cum, len: cum[cum.length-1], stopS, e: homeOf(L, st)});
+};
+const along = (L, s) => {          // position and heading at s metres
+  s = Math.max(0, Math.min(L.len - .01, s));
+  let lo = 0, hi = L.cum.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; L.cum[m] <= s ? lo = m : hi = m; }
+  const a = L.pts[lo], b = L.pts[hi], f = (s - L.cum[lo]) / (L.cum[hi] - L.cum[lo]), h = Math.atan2(b[1]-a[1], b[0]-a[0]);
+  return {x: a[0]+(b[0]-a[0])*f + Math.sin(h)*L.off, y: a[1]+(b[1]-a[1])*f - Math.cos(h)*L.off, h};
+};
+const PACE = 4.2;                   // typical 274 speed in metres a second, stops included
+const busAt = (L, v, now) => {      // between the last stop and the next one TfL predicts
+  const q = v.stops || []; let i = q.findIndex(x => x.eta > now - 6000);
+  if (i < 0) return null;
+  const nx = q[i], S = L.stopS, k = nx.i, prev = i ? q[i-1] : null, a = k ? S[k-1] : 0, len = Math.max(1, S[k] - a);
+  const seg = prev && prev.i === k-1 ? Math.max(5, (nx.eta - prev.eta)/1000 - 6) : len/PACE + 5, left = (nx.eta - now)/1000;
+  if (!i && k < 2 && left > seg*2.5) return null;   // not set off yet
+  return {s: S[k] - len*Math.max(0, Math.min(1, left/seg)), stopped: left < 0, stop: L.nodes[k][0], next: L.nodes[k][0]};
+};
+const spot = (v, now) => { const L = LINES[v.dir]; return L.kind === 'bus' ? busAt(L, v, now) : whereAt(L, (now - v.shown)/1000); };
+const whereAt = (L, T) => {        // T = seconds relative to our stop; null when off the map
+  const n = L.nodes;
+  if (T < n[0][3] || T > n[n.length-1][3]) return null;
+  let i = 0; while (i < n.length - 2 && T >= n[i+1][3]) i++;
+  const t0 = n[i][3], t1 = n[i+1][3], dw = i ? (L.kind === 'tube' ? 24 : 9) : 0;
+  let f = Math.max(0, (T - t0 - dw) / (t1 - t0 - dw)); const st = f <= 0;
+  f = f*.45 + f*f*(3-2*f)*.55;
+  return {s: L.stopS[i] + (L.stopS[i+1]-L.stopS[i])*f, stopped: st, stop: n[i][0], next: n[i+1][0]};
+};
+
+/* ---------- live data ---------- */
+const veh = new Map(); let demo = false, lastOk = 0, failed = false, status = {}, sel = null, selStops = null, follow = false;
+const get = async p => { const r = await fetch(TFL + p, {signal: AbortSignal.timeout(12000)}); if (!r.ok) throw Error(r.status); return r.json(); };
+const tidy = s => String(s || '').replace(/ Underground Station$/, '').replace('Islington, Angel', 'Angel Islington').replace("St. John's", "St John's").replace(/^Prince Albert Rd \/ /, '').replace('Zsl ', '');
+const FEEDS = [
+  ['940GZZLUSJW', a => a.lineId === 'jubilee' && (/north/i.test(a.platformName) ? 'north' : /south/i.test(a.platformName) ? 'south' : a.direction === 'inbound' ? 'north' : 'south')]];
+const takeBuses = list => {          // every 274 on the road, with its own times at each stop
+  const now = Date.now(), by = new Map();
+  for (const a of list) { const dir = BUSDIR[a.lineId + a.direction]; if (!dir || !a.vehicleId) continue;
+    const L = LINES[dir], i = L.nodes.findIndex(n => n[3] ? n[3] === a.naptanId : plain(n[0]) === plain(a.stationName)); if (i < 0) continue;
+    const key = dir + ':' + a.vehicleId; if (!by.has(key)) by.set(key, {dir, id: a.vehicleId, dest: tidy(a.destinationName || a.towards), stops: []});
+    by.get(key).stops.push({i, n: tidy(a.stationName), eta: now + a.timeToStation*1000}); }
+  for (const [key, b] of by) {
+    b.stops.sort((x, y) => x.eta - y.eta); const keep = []; for (const x of b.stops) if (!keep.length || x.i > keep[keep.length-1].i) keep.push(x);
+    const e = keep.find(x => x.i === LINES[b.dir].e), v = veh.get(key) || {key}; Object.assign(v, b, {stops: keep, eta: e ? e.eta : v.eta > now - 20000 && v.eta < now + 30000 ? v.eta : null}); veh.set(key, v); }
+  for (const [k, v] of veh) if (LINES[v.dir].kind === 'bus' && !by.has(k)) veh.delete(k);
+};
+const demoStops = (dir, eta) => { const L = LINES[dir]; return L.nodes.map((n, i) => ({i, n: tidy(n[0]), eta: eta + (L.stopS[i]-L.stopS[L.e])/PACE*1000})).filter(x => x.eta > Date.now() - 6000); };
+const take = (list, lineOf, keys) => {
+  const now = Date.now(), seen = new Set();
+  for (const a of list) {
+    const dir = lineOf(a); if (!dir) continue;
+    const id = !a.vehicleId || a.vehicleId === '000' ? 'x' + a.id : a.vehicleId, key = dir + ':' + id, eta = now + a.timeToStation * 1000;
+    if (seen.has(key)) continue; seen.add(key);
+    const v = veh.get(key);
+    if (v) { v.eta = eta; v.dest = tidy(a.destinationName || a.towards); }
+    else veh.set(key, {key, id, dir, eta, shown: eta, dest: tidy(a.destinationName || a.towards) || 'Check front'});
+  }
+  for (const [k, v] of veh) if (keys.includes(v.dir) && !seen.has(k) && v.eta - now > 45000) veh.delete(k);   // withdrawn
+};
+const load = async () => {
+  if (demo) return;
+  const r = await Promise.allSettled([get('/StopPoint/940GZZLUSJW/Arrivals'), get('/Line/274,13,113/Arrivals')]);
+  if (demo) return;
+  if (r[0].status === 'fulfilled') take(r[0].value, FEEDS[0][1], ['north','south']);
+  if (r[1].status === 'fulfilled') takeBuses(r[1].value);
+  const ok = r.filter(x => x.status === 'fulfilled').length;
+  failed = ok < 2; if (ok === 2) lastOk = Date.now();
+  if (sel) loadStops(); draw();
+};
+const loadStatus = () => get('/Line/jubilee,274,13,113/Status').then(d => { for (const l of d) { const s = l.lineStatuses.reduce((a, b) => b.statusSeverity < a.statusSeverity ? b : a); status[l.id] = s; } draw(); }).catch(() => {});
+const loadStops = async () => {
+  const v = veh.get(sel); if (!v || demo || v.stops || v.id[0] === 'x') return;
+  try {
+    const now = Date.now(), d = await get('/Vehicle/' + encodeURIComponent(v.id) + '/Arrivals'), line = LINES[v.dir].kind === 'tube' ? 'jubilee' : '274';
+    if (sel !== v.key) return;
+    selStops = d.filter(a => a.lineId === line).sort((a, b) => a.timeToStation - b.timeToStation).map(a => ({n: tidy(a.stationName), eta: now + a.timeToStation*1000}));
+    draw();
+  } catch {}
+};
+const startDemo = () => { demo = true; failed = false; veh.clear(); const now = Date.now();
+  [['north','Stanmore',38],['north','Wembley Park',260],['north','Stanmore',480],['south','Stratford',95],['south','North Greenwich',330],['south','Stratford',560],
+   ['baker','Lancaster Gate',62],['baker','Lancaster Gate',700],['camden','Angel Islington',340],['camden','Angel Islington',820],['s13','Victoria',75],['n13','North Finchley',210],['s113','Marble Arch',420],['n113','Edgware Station',130]].forEach(([dir, dest, t], i) =>
+    veh.set(dir + i, {key: dir + i, id: 'x' + i, dir, dest, eta: now + t*1000, shown: now + t*1000, stops: LINES[dir].kind === 'bus' ? demoStops(dir, now + t*1000) : null})); draw(); };
+
+/* ---------- GAIL's: hours as listed on Google, 23 Dec 2026 ---------- */
+const GAILS = {lat: 51.533721, lon: -0.171638, url: 'https://www.google.com/maps/search/?api=1&query=GAIL%27s%20Bakery%20St%20Johns%20Wood&query_place_id=ChIJa8poyb0adkgRcCHbfthu8gY',
+  week: [[405,1170],[390,1200],[390,1200],[390,1200],[390,1200],[390,1200],[390,1170]],   // Sunday first, minutes after midnight
+  special: {'2026-12-23': [390,1080], '2026-12-24': [390,1080], '2026-12-25': [480,1020], '2026-12-26': [480,1080], '2026-12-27': [420,1140]}};
+const gails = (now = Date.now()) => {
+  const at = t => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).formatToParts(t).map(x => [x.type, x.value])), d = `${p.year}-${p.month}-${p.day}`;
+    return {m: +p.hour*60 + +p.minute, h: GAILS.special[d] || GAILS.week[new Date(d + 'T12:00Z').getUTCDay()]}; };
+  const hm = m => `${Math.floor(m/60) % 12 || 12}${m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''} ${m < 720 ? 'am' : 'pm'}`, a = at(now);
+  return a.m < a.h[0] ? {open: false, text: 'opens ' + hm(a.h[0])} : a.m < a.h[1] ? {open: true, text: 'until ' + hm(a.h[1])} : {open: false, text: 'opens ' + hm(at(now + 864e5).h[0]) + ' tomorrow'};
+};
+
+/* ---------- sheet ---------- */
+const clock = t => new Date(t).toLocaleTimeString('en-GB', {timeZone:'Europe/London', hour:'2-digit', minute:'2-digit'});
+const mins = t => { const s = (t - Date.now())/1000; return s < 30 ? 'Due' : Math.max(1, Math.round(s/60)) + ' min'; };
+const next = dir => [...veh.values()].filter(v => v.dir === dir && v.eta && v.eta - Date.now() > -20000).sort((a, b) => a.eta - b.eta);
+const badge = t => `<span class="bd ${t === 'Jub' ? '' : 'bus'}">${t}</span>`;
+const soon = kind => [...veh.values()].filter(v => LINES[v.dir].grp === kind && v.eta && v.eta - Date.now() > -15000).sort((a, b) => a.eta - b.eta);
+const nextIn = kind => { const v = soon(kind)[0]; if (!v) return ''; const m = mins(v.eta); return m === 'Due' ? (v.eta < Date.now() ? 'here now' : 'due now') : 'in ' + m; };
+let html = '';
+const draw = () => {
+  $('warn').innerHTML = demo ? 'Demo times, not real. <button id="live">Go back to live</button>'
+    : failed ? (lastOk ? 'Lost contact with TfL. Showing the last times received.' : "Live times can't load here. Download this file and open it in Chrome, Safari or Edge. <button id=\"demo\">Play a demo</button>") : '';
+  const v = sel && veh.get(sel); let h;
+  if (sel && !v) { sel = null; follow = false; }
+  if (v) {
+    const L = LINES[v.dir], w = spot(v, Date.now()), tube = L.kind === 'tube';
+    const near = w && w.stopped ? 'At ' + w.stop : w ? 'Moving, next stop ' + w.next : tube ? 'Further away, it joins the map as it gets closer' : 'Waiting to start this journey';
+    const stops = (v.stops ? v.stops : selStops && selStops.length ? selStops : L.nodes.map(n => ({n: n[0], eta: v.eta + n[3]*1000}))).filter(s => s.eta - Date.now() > -15000).slice(0, 3);
+    h = `<div class="hd"><button id="back" aria-label="Back to all times"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>${badge(L.route)}<h2>to ${esc(v.dest)}</h2>
+      <button id="loc" aria-label="Follow on the map" aria-pressed="${follow}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>
+      <div style="--c:var(--${tube ? 'tube' : 'bus'})"><div class="state">${esc(near)}</div><ol>${stops.map(s => `<li>${esc(s.n)}<span>${mins(s.eta)}</span></li>`).join('')}</ol></div>`;
+  } else h = '';
+  $('sheet').hidden = !h && !$('warn').innerHTML;
+  if (!framed && map && (lastOk || demo || failed)) { framed = true; setTimeout(() => sel || map.jumpTo({...tilt({...VIEWS.all, zoom: VIEWS.all.zoom - out('all')}), padding: pad()}), 0); }
+  if (h !== html) { const f = document.activeElement?.id, d = document.activeElement?.dataset?.v; $('body').innerHTML = html = h; if (f && f !== 'body') $(f)?.focus(); else if (d) $('body').querySelector(`[data-v="${CSS.escape(d)}"]`)?.focus(); }
+};
+const pick = k => { if (!veh.has(k)) return; sel = k; selStops = null; follow = true; loadStops(); draw(); flyTo(k); };
+$('sheet').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'back') { sel = null; follow = false; view('all'); }
+  else if (b.id === 'loc') { follow = !follow; if (follow) flyTo(sel); }
+  else if (b.id === 'demo') startDemo();
+  else if (b.id === 'live') { demo = false; veh.clear(); load(); }
+  draw();
+});
+
+/* ---------- map ---------- */
+const px = m => { const k = z => m * 2**z * 2.054e-5; return k; };
+const shift = (dx, dy) => ['interpolate', ['exponential', 2], ['zoom'], 13, ['literal', [px(dx)(13), px(dy)(13)]], 20, ['literal', [px(dx)(20), px(dy)(20)]]];
+const wide = m => ['interpolate', ['exponential', 2], ['zoom'], 13, px(m)(13), 20, px(m)(20)];
+const SHADE = [[0,5],[7,9],[12,15],[20,27],[40,48]].flatMap(([a, h]) => [.34,.67,1].map((f, i) => [`sh${a}-${i}`, h*f]));
+const hgt = ['coalesce', ['get', 'render_height'], 8];
+const shadows = [[0,7,5],[7,12,9],[12,20,15],[20,40,27],[40,999,48]].flatMap(([a, b, h]) => [.34,.67,1].map((f, i) => ({
+  id: `sh${a}-${i}`, type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14, filter: ['all', ['>=', hgt, a], ['<', hgt, b]],
+  paint: {'fill-color': '#878a92', 'fill-antialias': false, 'fill-translate': shift(h*f*.95, -h*f*.75)}})));
+const roadW = ['match', ['get', 'class'], ['motorway','trunk','primary'], 17, 'secondary', 14, 'tertiary', 12, ['minor','busway'], 9, 'service', 4, 2.2];
+const roadWidth = ['interpolate', ['exponential', 2], ['zoom'], 13, ['*', roadW, px(1)(13)], 20, ['*', roadW, px(1)(20)]];
+const lineGeo = L => ({type:'Feature', properties:{}, geometry:{type:'LineString', coordinates: L.pts.map(p => ll(...p))}});
+const busGeo = () => ({type: 'FeatureCollection', features: BUSKEYS.map(k => lineGeo(LINES[k]))});
+const wideScreen = () => innerWidth >= 760;
+const pad = () => { const d = $('dots').getBoundingClientRect(); return wideScreen() ? {left: 0, top: 60, right: innerWidth > 1000 ? 240 : 0, bottom: 0} : {left: 0, top: Math.min(d.bottom + 50, innerHeight*.45), right: 0, bottom: $('sheet').hidden ? 0 : Math.min($('sheet').offsetHeight, innerHeight*.4)}; };
+const VIEWS = { all: {center: [innerWidth >= 760 ? -0.1680 : -0.1690, 51.5342], zoom: 15.75, pitch: 58, bearing: -28}, tube: {center: [SJW[1]+.0002, SJW[0]], zoom: 17.1, pitch: 63, bearing: 24}, bus: {center: [-0.1657, 51.53345], zoom: 17.5, pitch: 60, bearing: -22}, sjwbus: {center: [-0.1737, 51.5339], zoom: 17.4, pitch: 56, bearing: -60} };
+let rebuild = null, map, framed = false; const out = k => k === 'all' ? (wideScreen() ? .45 : 1.2) : wideScreen() ? 0 : .6;
+let above = false; try { above = localStorage.getItem('sjw-above') === 'on'; } catch {}
+const tilt = o => above ? {...o, pitch: 0, bearing: 0, zoom: o.zoom - .45} : o;      // bird's eye: straight down, north up
+const showAbove = () => $('above').textContent = above ? '3D view' : "Bird's eye view";
+$('above').onclick = () => { above = !above; showAbove(); try { localStorage.setItem('sjw-above', above ? 'on' : 'off'); } catch {} if (!map) return; flying = performance.now() + (still ? 0 : 1300);
+  map[still ? 'jumpTo' : 'easeTo']({pitch: above ? 0 : 58, bearing: above ? 0 : -28, zoom: map.getZoom() + (above ? -.45 : .45), duration: 1200}); };
+showAbove();
+const view = k => { for (const n of ['all','tube','bus','sjwbus']) $('v-' + n).setAttribute('aria-pressed', n === k); if (/bus/.test(k) && map && busView(k)) return; if (k && map) map[still ? 'jumpTo' : 'flyTo']({...tilt({...VIEWS[k], zoom: VIEWS[k].zoom - out(k)}), padding: pad(), duration: 1800}); };
+for (const n of ['all','tube','bus','sjwbus']) $('v-' + n).onclick = () => { sel = null; follow = false; draw(); view(n); };
+$('north').onclick = () => map && map.easeTo({bearing: 0});
+const busView = grp => {               // frame the stop together with the next bus, wherever it is
+  const v = soon(grp)[0], L = v && LINES[v.dir], w = v && spot(v, Date.now()); if (!w) return false;
+  const p = along(L, w.s), q = along(L, L.stopS[L.e]), d = Math.hypot(p.x-q.x, p.y-q.y); if (d < 130 || d > 4500) return false;
+  const c = map.cameraForBounds([ll(Math.min(p.x,q.x)-60, Math.min(p.y,q.y)-60), ll(Math.max(p.x,q.x)+60, Math.max(p.y,q.y)+60)], {bearing: above ? 0 : -22, padding: 50}); if (!c) return false;
+  map[still ? 'jumpTo' : 'flyTo']({center: c.center, zoom: Math.min(17.2, c.zoom - .45), pitch: above ? 0 : 48, bearing: above ? 0 : -22, padding: {...pad(), top: $('dots').getBoundingClientRect().bottom + 70}, duration: 1800}); return true; };
+let flying = 0;
+const flyTo = k => { const v = veh.get(k), L = v && LINES[v.dir], w = v && spot(v, Date.now());
+  view(null); if (!map) return;
+  if (!w) return void view(L.grp);
+  const p = along(L, w.s), tube = L.kind === 'tube', brg = 90 - p.h*180/Math.PI + (tube ? 150 : 28);
+  flying = performance.now() + (still ? 0 : 1500);
+  map[still ? 'jumpTo' : 'easeTo']({center: ll(p.x, p.y), ...tilt({zoom: (tube ? 17.2 : 18) - out(L.kind), pitch: 62, bearing: brg}), padding: pad(), duration: 1500}); };
+
+/* ---------- London daylight ---------- */
+let lamps = null;
+const sunAt = t => {                 // where the sun is over St John's Wood: height and compass bearing in degrees
+  const R = Math.PI/180, d = t/864e5 + 2440587.5 - 2451545, M = R*(357.5291 + .98560028*d), lam = M + R*(1.9148*Math.sin(M) + .02*Math.sin(2*M) + 102.9372) + Math.PI, e = R*23.4397,
+    dec = Math.asin(Math.sin(e)*Math.sin(lam)), ra = Math.atan2(Math.sin(lam)*Math.cos(e), Math.cos(lam)), H = R*(280.16 + 360.9856235*d + O[1]) - ra, la = R*O[0];
+  return {alt: Math.asin(Math.sin(la)*Math.sin(dec) + Math.cos(la)*Math.cos(dec)*Math.cos(H))/R, az: ((Math.atan2(Math.sin(H), Math.cos(H)*Math.sin(la) - Math.tan(dec)*Math.cos(la))/R + 180) % 360 + 360) % 360}; };
+const SKY = [                        // sun height, then colours
+  [-12, {bg:'#171b28', green:'#18261f', water:'#17294b', road:'#5c4d38', shade:'#10131d', build:'#4a546e', text:'#c9c2b2', halo:'#171b28', light:'#dfe6ff', hemi:'#6f80b0', sun:'#7f93d0'}, .3, .55, .25, 1],
+  [-5,  {bg:'#484c63', green:'#445053', water:'#5a698e', road:'#94898c', shade:'#363a50', build:'#85849a', text:'#efeaf0', halo:'#484c63', light:'#ece2f2', hemi:'#a7a5c8', sun:'#c7a6c4'}, .35, .7, .4, .8],
+  [2,   {bg:'#a8927f', green:'#9b9775', water:'#d0a99a', road:'#ead2b2', shade:'#6c6878', build:'#dbbf9f', text:'#463a33', halo:'#ead2b2', light:'#ffdcb8', hemi:'#ffe0c4', sun:'#ff9d52'}, .5, .75, 1, .25],
+  [12,  {bg:'#aaa299', green:'#a3aa8b', water:'#a9c3cf', road:'#e3e0da', shade:'#878a92', build:'#d3c8b8', text:'#4c4a47', halo:'#e3e0da', light:'#fff6e8', hemi:'#ffffff', sun:'#fff1dc'}, .42, .85, 1, 0]];
+const mix = (a, b, f) => typeof a === 'number' ? a + (b-a)*f : '#' + [1,3,5].map(i => Math.round(parseInt(a.substr(i,2),16)*(1-f) + parseInt(b.substr(i,2),16)*f).toString(16).padStart(2,'0')).join('');
+const daylight = (t = Date.now()) => {
+  const {alt, az} = sunAt(t); let i = 0; while (i < SKY.length - 2 && alt > SKY[i+1][0]) i++;
+  const A = SKY[i], B = SKY[i+1], f = Math.max(0, Math.min(1, (alt - A[0])/(B[0] - A[0]))), c = Object.fromEntries(Object.keys(A[1]).map(k => [k, mix(A[1][k], B[1][k], f)])), [lightI, hemiI, sunI, win] = [2,3,4,5].map(k => mix(A[k], B[k], f));
+  document.body.classList.toggle('night', alt < -3);
+  if (lamps) { const a = az*Math.PI/180, h = Math.max(15, alt)*Math.PI/180; lamps.hemi.color.set(c.hemi); lamps.hemi.intensity = hemiI; lamps.sun.color.set(c.sun); lamps.sun.intensity = sunI; lamps.sun.position.set(Math.sin(a)*Math.cos(h)*100, Math.cos(a)*Math.cos(h)*100, Math.sin(h)*100); lamps.glass.emissiveIntensity = win; }
+  if (map && map.getLayer && map.getLayer('build')) {
+    const P = (l, k, v) => map.setPaintProperty(l, k, v), long = Math.min(2.4, 1/Math.tan(Math.max(alt, 1)*Math.PI/180)), dx = -Math.sin(az*Math.PI/180)*long, dy = Math.cos(az*Math.PI/180)*long, on = Math.max(0, Math.min(1, alt/3));
+    P('bg','background-color',c.bg); P('green','fill-color',c.green); P('park','fill-color',c.green); P('water','fill-color',c.water); P('road','line-color',c.road); P('names','text-color',c.text); P('names','text-halo-color',c.halo); P('build','fill-extrusion-color',c.build);
+    for (const [id, m] of SHADE) { P(id,'fill-color',c.shade); P(id,'fill-opacity',on); P(id,'fill-translate',shift(m*dx, m*dy)); }
+    P('trackshade','line-opacity',on*.5); P('trackshade','line-translate',shift(29*dx, 29*dy));
+    map.setLight({anchor:'map', position:[1.4, az, Math.max(20, Math.min(75, 90 - alt))], color:c.light, intensity:lightI}); map.triggerRepaint();
+  }
+  return {alt: Math.round(alt*10)/10, az: Math.round(az)};
+};
+const tags = []; let tubePill, names = true;
+try { names = localStorage.getItem('sjw-names') !== 'off'; } catch {}
+const showNames = () => $('names').textContent = 'Names ' + (names ? 'on' : 'off');
+$('names').onclick = () => { names = !names; showNames(); try { localStorage.setItem('sjw-names', names ? 'on' : 'off'); } catch {} if (map) map.triggerRepaint(); };
+showNames();
+const tag = (cls, inner, stem) => { const e = document.createElement('div'); e.className = 'lb ' + cls; e.innerHTML = `<div class="in">${inner}<div class="stem" style="height:${stem}px"></div></div>`; $('labels').append(e); return e; };
+
+const scene3d = () => {
+  const T = THREE, scene = new T.Scene(), cam = new T.Camera(), mat = (c, o) => new T.MeshStandardMaterial({color: c, roughness: .6, ...o});
+  const hemi = new T.HemisphereLight(0xffffff, 0x9a9288, .85); scene.add(hemi); const sun = new T.DirectionalLight(0xfff1dc, 1); sun.position.set(-60, -45, 80); scene.add(sun);
+  const box = (g, m, l, w, h, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(l, w, h), m); b.position.set(x, y, z); g.add(b); return b; };
+  lamps = {hemi, sun};
+  /* raised track */
+  const L = LINES.south, base = {...L, off: 0}, H = L.H;
+  const strip = (o, w, z0, z1, m) => { // ribbon with sides, o metres to the side
+    const p = [], ix = [], n = Math.floor(L.len/8);
+    for (let i = 0; i <= n; i++) { const q = along(base, i*L.len/n), nx = Math.sin(q.h), ny = -Math.cos(q.h);
+      for (const [s, z] of [[-w/2,z0],[-w/2,z1],[w/2,z1],[w/2,z0]]) p.push(q.x + nx*(o+s), q.y + ny*(o+s), z);
+      if (i < n) for (let k = 0; k < 4; k++) { const a = i*4+k, b = i*4+(k+1)%4; ix.push(a, b, a+4, b, b+4, a+4); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); const f = g.toNonIndexed(); f.computeVertexNormals();
+    m.side = T.DoubleSide; const me = new T.Mesh(f, m); me.frustumCulled = false; scene.add(me); };
+  strip(0, 17, H-3, H-1, mat(0x5a5e64)); strip(-8.5, .9, H-3.4, H-.1, mat(0xcfc6b8)); strip(8.5, .9, H-3.4, H-.1, mat(0xcfc6b8));
+  const glow = new T.MeshBasicMaterial({color: 0xffffff}); strip(-8.5, .5, H-.1, H+.1, glow); strip(8.5, .5, H-.1, H+.1, glow.clone());
+  for (const o of [-4.7,-2.5,2.5,4.7]) strip(o, .28, H-1, H-.7, mat(0xe4e6e8, {metalness: .3}));
+  const np = Math.floor(L.len/55), piers = new T.InstancedMesh(new T.BoxGeometry(3, 3.4, H-3), mat(0xc4baab), np), caps = new T.InstancedMesh(new T.BoxGeometry(3.4, 12, 2.4), mat(0xcfc6b8), np), d = new T.Object3D();
+  for (let i = 0; i < np; i++) { const q = along(base, (i+.5)*L.len/np); d.rotation.z = q.h; d.position.set(q.x, q.y, (H-3)/2); d.updateMatrix(); piers.setMatrixAt(i, d.matrix); d.position.z = H-4; d.updateMatrix(); caps.setMatrixAt(i, d.matrix); }
+  piers.frustumCulled = caps.frustumCulled = false; scene.add(piers, caps);
+  TUBE.forEach((s, i) => { const q = along(base, L.stopS[i]), g = new T.Group(); g.position.set(q.x, q.y, H); g.rotation.z = q.h; for (const y of [-12, 12]) { box(g, mat(0xe9e6df), 226, 7.5, 1.6, 0, y, .4); box(g, glow, 226, .5, .2, 0, y - Math.sign(y)*3.4, 1.3); box(g, mat(0x3b4046), 110, 5.4, .5, 0, y*1.06, 8); for (const x of [-50,-17,17,50]) box(g, mat(0x3b4046), .7, .7, 7, x, y*1.12, 4.6); } scene.add(g); });
+  /* GAIL's */
+  const gq = xy(GAILS.lat, GAILS.lon), gTag = tag('shop', `<a class="pill" title="See how busy on Google Maps" tabindex="-1" target="_blank" rel="noopener" href="${GAILS.url}"></a>`, 30), gPill = gTag.querySelector('.pill'); tags.push([gTag, ...gq, 14, 1800]);
+  /* bus stops */
+  let busStops = new T.Group(), busTags = []; const red = mat(0xdc241f), post = mat(0x3b4046), pane = mat(0xd8dde0, {transparent: true, opacity: .55});
+  const buildStops = () => { scene.remove(busStops); busTags.forEach(t => t[0].remove()); busStops = new T.Group(); busTags = []; scene.add(busStops);
+    const had = new Set(); for (const k of BUSKEYS) { const L = LINES[k]; L.nodes.forEach((n, i) => { const q = along(L, L.stopS[i]), id = Math.round(n[1]*4e3) + ',' + Math.round(n[2]*4e3); if (had.has(id) || Math.hypot(q.x, q.y) > 5500) return; had.add(id); const g = new T.Group(), main = i === L.e; g.position.set(q.x - Math.sin(q.h)*9, q.y + Math.cos(q.h)*9, 0); g.rotation.z = q.h;
+      box(g, post, .5, .5, 7, 0, 0, 3.5); box(g, red, 2.4, .5, 2.4, 0, 0, 7.6); if (main) { box(g, red, 12, 4, .6, -9, 1, 6); box(g, pane, 12, .3, 4.6, -9, 2.8, 3); } busStops.add(g);
+      if (main && k === 's13') busTags.push([sjwTag, q.x, q.y, 6, 0]); else if (k === 'baker' || k === 's13' && L.grp === 'sjwbus') busTags.push(main ? [stopTag, q.x, q.y, 6, 0] : [tag('stn small', `<div class="pill">${esc(tidy(n[0]))}</div>`, 14), q.x, q.y, 8, 750]); }); } $('labels').append(stopTag, sjwTag); };
+  const stopTag = tag('stn', '<div class="pill"></div>', 74), stopPill = stopTag.querySelector('.pill'), sjwTag = tag('stn west', '<div class="pill"></div>', 12), sjwPill = sjwTag.querySelector('.pill');
+  buildStops(); rebuild = buildStops;
+  /* vehicles: x forward, z up */
+  const W = {silver: mat(0xeef0f2, {roughness: .4}), roof: mat(0xb9c0c6, {roughness: .45}), glass: mat(0x23282e, {roughness: .2}), red: mat(0xdc241f, {roughness: .45}), blue: mat(0x1c3f94), dark: mat(0x2a2d31), lamp: new T.MeshBasicMaterial({color: 0xfffbe6}), tail: new T.MeshBasicMaterial({color: 0xff3020}), white: mat(0xffffff)};
+  W.glass.emissive = new T.Color(0xffcf7a); lamps.glass = W.glass;
+  const ghost = new T.MeshBasicMaterial({color: 0xef8a83, depthFunc: T.GreaterDepth, depthWrite: false});   // shows a bus through buildings
+  const hull = (w, h, arch, len, m) => { const s = new T.Shape(); s.moveTo(-w/2, 0); s.lineTo(w/2, 0); s.lineTo(w/2, h-arch); s.bezierCurveTo(w/2, h-arch*.2, w/4, h, 0, h); s.bezierCurveTo(-w/4, h, -w/2, h-arch*.2, -w/2, h-arch); s.closePath();
+    const g = new T.ExtrudeGeometry(s, {depth: len, bevelEnabled: false, curveSegments: 6}); g.translate(0, 0, -len/2); g.applyMatrix4(new T.Matrix4().makeBasis(new T.Vector3(0,1,0), new T.Vector3(0,0,1), new T.Vector3(1,0,0))); return new T.Mesh(g, m); };
+  const carLen = 18.5, car = end => { const g = new T.Group(), b = hull(2.63, 2.75, 1, 17.1, W.silver); b.position.z = .35; g.add(b); const r = hull(1.9, .5, .4, 17, W.roof); r.position.z = 2.72; g.add(r);
+    for (const y of [-1.32, 1.32]) { box(g, W.glass, 16, .06, .8, 0, y, 1.75); box(g, W.blue, 17.1, .07, .35, 0, y, .6); for (const x of [-5.6, 0, 5.6]) box(g, W.red, 1.5, .1, 1.75, x, y, 1.42); }
+    box(g, W.dark, 17.9, 1.7, 1.9, 0, 0, 1.4);
+    if (end) { const f = end*8.6; box(g, W.red, .3, 2.55, 1.7, f, 0, 1.25); box(g, W.glass, .34, 2.2, .8, f, 0, 2.05); for (const y of [-.9, .9]) box(g, end > 0 ? W.lamp : W.tail, .4, .35, .28, f + end*.02, y, .85); }
+    return g; };
+  const make = kind => { const g = new T.Group(); g.cars = [];
+    if (kind === 'tube') for (let i = 0; i < 7; i++) { const c = car(i === 0 ? 1 : i === 6 ? -1 : 0); c.scale.setScalar(1.8); g.cars.push(c); g.add(c); }
+    else { const c = new T.Group(), b = hull(2.5, 4, .5, 10.8, W.red); b.position.z = .4; c.add(b); const gh = new T.Mesh(b.geometry, ghost); gh.position.z = .4; gh.renderOrder = -1; c.add(gh);
+      for (const y of [-1.26, 1.26]) { box(c, W.glass, 9.4, .06, .85, 0, y, 1.95); box(c, W.glass, 10, .06, .8, 0, y, 3.45); for (const x of [-3.2, 3.4]) { const w = new T.Mesh(new T.CylinderGeometry(.52, .52, .3, 16), W.dark); w.position.set(x, y*.93, .52); c.add(w); } }
+      box(c, W.glass, .08, 2.2, 1.25, 5.4, 0, 1.85); box(c, W.glass, .08, 2.2, .85, 5.4, 0, 3.55); box(c, W.dark, .1, 1.7, .4, 5.42, 0, 2.8); box(c, W.white, 7.5, 1.5, .06, -.3, 0, 4.42);
+      for (const y of [-.9, .9]) { box(c, W.lamp, .1, .4, .25, 5.43, y, .9); box(c, W.tail, .1, .3, .3, -5.43, y, 1.1); }
+      c.scale.setScalar(2.5); g.cars.push(c); g.add(c); }
+    scene.add(g); return g; };
+  const live = new Map(), proj = new T.Matrix4(), v4 = new T.Vector4(); let renderer, lastT = performance.now();
+  const update = () => { const t = performance.now(), dt = Math.min(1, (t - lastT)/1000), now = Date.now(); lastT = t;
+    for (const [k, v] of veh) {
+      const L = LINES[v.dir], bus = L.kind === 'bus'; if (!bus) v.shown += (v.eta - v.shown) * Math.min(1, dt*.5);
+      const w = spot(v, now);
+      if (w && bus) { v.s = v.s == null || Math.abs(w.s - v.s) > 500 ? w.s : v.s + (w.s - v.s)*Math.min(1, dt*.6); w.s = v.s; }
+      if (!bus && now - v.eta > L.nodes[L.nodes.length-1][3]*1000) { veh.delete(k); continue; }
+      let o = live.get(k);
+      if (!w || bus && Math.hypot(...(({x, y}) => [x, y])(along(L, w.s))) > 5500) { if (o) o.g.visible = false, o.el.hidden = true; continue; }
+      if (!o) { const g = make(L.kind), el = tag('veh ' + L.kind, `<div class="pill"></div><span class="bd ${L.kind === 'bus' ? 'bus' : ''}">${L.route}</span>`, 10); o = {g, el, pill: el.querySelector('.pill')}; el.onclick = () => pick(k); live.set(k, o); }
+      o.g.visible = true; o.s = w.s; o.w = w;
+      const sp = carLen*1.8; o.g.cars.forEach((c, i) => { const q = along(L, w.s + (L.kind === 'tube' ? (3-i)*sp : 0)); c.position.set(q.x, q.y, L.H); c.rotation.z = q.h; });
+      const q = along(L, w.s); o.x = q.x; o.y = q.y; o.z = L.H + (L.kind === 'tube' ? 5 : 9);
+      const left = v.eta ? v.eta - now : -1e9, txt = bus && left < -20000 ? esc(v.dest) : left > 0 ? `${esc(v.dest)} <i>${mins(v.eta)}</i>` : left > -20000 && (bus || w.stopped) ? `${esc(v.dest)} <i>here now</i>` : `${esc(v.dest)} <i>left</i>`;
+      if (o.txt !== txt) o.pill.innerHTML = o.txt = txt;
+      if (follow && k === sel && t > flying) map.setCenter(ll(q.x, q.y));
+    }
+    for (const [k, o] of live) if (!veh.has(k)) { o.g.traverse(m => m.geometry && m.geometry.dispose()); scene.remove(o.g); o.el.remove(); live.delete(k); } };
+  const place = (el, x, y, z, max) => { v4.set(x, y, z, 1).applyMatrix4(proj); const c = map.getContainer(), sx = (v4.x/v4.w+1)/2*c.clientWidth, sy = (1-v4.y/v4.w)/2*c.clientHeight;
+    const on = v4.w > 0 && sx > -80 && sx < c.clientWidth+80 && sy > 40 && sy < c.clientHeight+60 && (!max || Math.hypot(x - camAt[0], y - camAt[1]) < max); el.style.display = on ? '' : 'none'; if (on) el.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`; };
+  let camAt = [0, 0]; const L2 = k => LINES[veh.get(k)?.dir]?.grp === 'sjwbus';
+  TUBE.forEach((s, i) => { const q = along(base, L.stopS[i]), main = i === 3; tags.push([tag('stn' + (main ? '' : ' small station'), `<div class="pill">${esc(s[0])}</div>`, main ? 74 : 30), q.x, q.y, H + 8, 0]); if (main) tubePill = tags[tags.length-1][0].querySelector('.pill'); });
+  return {id: 'live', type: 'custom', renderingMode: '3d',
+    onAdd(m, gl) { renderer = new T.WebGLRenderer({canvas: m.getCanvas(), context: gl, antialias: true}); renderer.autoClear = false; renderer.outputEncoding = T.sRGBEncoding;
+      const o = maplibregl.MercatorCoordinate.fromLngLat([O[1], O[0]], 0), k = o.meterInMercatorCoordinateUnits(); this.local = new T.Matrix4().makeTranslation(o.x, o.y, o.z).scale(new T.Vector3(k, -k, k)); },
+    render(gl, matrix) { update(); proj.fromArray(matrix).multiply(this.local); cam.projectionMatrix.copy(proj); cam.projectionMatrixInverse.copy(proj).invert(); renderer.resetState(); renderer.render(scene, cam);
+      const c = map.getCenter(); camAt = xy(c.lat, c.lng);
+      const setPin = (el, name, kind) => { const n = nextIn(kind), h = esc(name) + (n ? ` <i>${kind === 'tube' ? 'tube' : 'bus'} ${n}</i>` : ''); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } };
+      const gt = `GAIL's <i>${gails().open ? 'open ' : ''}${gails().text}</i>`; if (gPill.dataset.h !== gt) { gPill.dataset.h = gt; gPill.innerHTML = gt; }
+      setPin(tubePill, "St John's Wood", 'tube'); setPin(stopPill, 'Eamont Street', 'bus'); setPin(sjwPill, '13, 113', 'sjwbus');
+      const firsts = [next('baker')[0], next('camden')[0]].map(v => v && v.key), grow = 2.5*Math.max(1, Math.min(2.6, 2**(17 - map.getZoom())));
+      const taken = [], small = [], hits = b => taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
+      const boxOf = el => { const m = el.style.transform.match(/-?[\d.]+/g); if (!m) return [0, 0, 0, 0]; const i = el.firstElementChild, w = el.w ||= i.offsetWidth, h = el.h ||= i.offsetHeight, west = el.classList.contains('west'), east = el.classList.contains('shop'), x = +m[0] - (west ? w : east ? 0 : w/2); return [x - 3, m[1] - h, x + w + 3, +m[1] - h + 32]; };
+      for (const [el, x, y, z, max] of [...tags, ...busTags]) { const sm = el.classList.contains('small'); const rail = el.classList.contains('station'); if (sm && !rail && !names) { el.style.display = 'none'; continue; } place(el, x, y, z, max); if (el.style.display !== 'none') { if (sm) small.push([Math.hypot(x - camAt[0], y - camAt[1]) - (rail ? 1e6 : 0), el]); else { el.w = 0; taken.push(boxOf(el)); } } }
+      small.sort((a, b) => a[0] - b[0]); for (const [, el] of small) { const b = boxOf(el); if (hits(b)) el.style.display = 'none'; else taken.push(b); }   // nearest name wins
+      for (const [k, o] of live) if (o.g.visible) { o.el.hidden = false; if (veh.get(k)?.stops) o.g.cars[0].scale.setScalar(grow); place(o.el, o.x, o.y, o.z, k === sel || firsts.includes(k) ? 0 : L2(k) ? 900 : 1800); o.el.style.zIndex = k === sel ? 3 : 1; }
+      if (!still) map.triggerRepaint(); }};
+};
+
+try {
+  const v0 = VIEWS.all;
+  map = new maplibregl.Map({container: 'map', ...tilt({...v0, zoom: v0.zoom - out('all')}), maxPitch: 72, minZoom: 12.5, maxZoom: 19.5, antialias: true, attributionControl: false, maxBounds: [[-0.25, 51.48], [-0.06, 51.58]],
+    style: {version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+      sources: {omt: {type: 'vector', url: 'https://tiles.openfreemap.org/planet'},
+        track: {type: 'geojson', data: lineGeo(LINES.south)}, bus: {type: 'geojson', data: busGeo()}},
+      light: {anchor: 'map', position: [1.4, 225, 45], color: '#fff6e8', intensity: .42},
+      layers: [
+        {id: 'bg', type: 'background', paint: {'background-color': '#aaa299'}},
+        {id: 'green', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['grass','wood']]], paint: {'fill-color': '#a3aa8b'}},
+        {id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: {'fill-color': '#a3aa8b'}},
+        {id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: {'fill-color': '#a9c3cf'}},
+        {id: 'road', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['!', ['in', ['get', 'class'], ['literal', ['rail','transit','ferry']]]], ['!=', ['get', 'brunnel'], 'tunnel']], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#e3e0da', 'line-width': roadWidth}},
+        {id: 'busline', type: 'line', source: 'bus', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': '#dc241f', 'line-opacity': .5, 'line-width': wide(4)}},
+        ...shadows,
+        {id: 'trackshade', type: 'line', source: 'track', paint: {'line-color': '#5c6069', 'line-opacity': .5, 'line-width': wide(15), 'line-translate': shift(27, -21)}},
+        {id: 'names', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 15, layout: {'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name'], ''], 'text-font': ['Noto Sans Regular'], 'text-size': 12.5}, paint: {'text-color': '#4c4a47', 'text-halo-color': '#e3e0da', 'text-halo-width': 1.4}},
+        {id: 'build', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 13, filter: ['!=', ['get', 'hide_3d'], true], paint: {'fill-extrusion-color': '#d3c8b8', 'fill-extrusion-height': hgt, 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 1}}
+      ]}});
+  map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution: 'Powered by TfL Open Data. Positions are estimated; the Jubilee line is really underground'}), 'bottom-right');
+  map.on('error', e => console.warn(e.error && e.error.message));
+  const stop = e => { if (e.originalEvent) { follow = false; if (sel) draw(); } };
+  map.on('dragstart', stop);
+  map.on('style.load', () => { map.addLayer(scene3d()); map.setPadding(pad()); daylight(); });
+  if (still) setInterval(() => map.triggerRepaint(), 1000);
+  addEventListener('resize', () => map.setPadding(pad()));
+  map.on('rotate', () => $('north').firstElementChild.style.transform = `rotate(${-map.getBearing()}deg)`);
+  $('north').firstElementChild.style.transform = `rotate(${-map.getBearing()}deg)`;
+  window.sjw = {gails, daylight, map, veh, LINES, view};
+} catch (e) { console.error(e); $('map').innerHTML = '<p style="padding:90px 24px;max-width:36em">The 3D map cannot run here. If this is a preview inside another app, download the file and open it in Chrome or Safari.</p>'; }
+
+/* ---------- dot matrix board ---------- */
+const FONT = {" ": "0000000000", "'": "0005030000", "&": "3649552250", ",": "0050300000", "-": "0808080808", ".": "0060600000", "/": "2010080402", ":": "0036360000", "0": "3E5149453E", "1": "00427F4000", "2": "4261514946", "3": "2141454B31", "4": "1814127F10", "5": "2745454539", "6": "3C4A494930", "7": "0171090503", "8": "3649494936", "9": "064949291E", "A": "7E1111117E", "B": "7F49494936", "C": "3E41414122", "D": "7F4141221C", "E": "7F49494941", "F": "7F09090901", "G": "3E4149497A", "H": "7F0808087F", "I": "00417F4100", "J": "2040413F01", "K": "7F08142241", "L": "7F40404040", "M": "7F020C027F", "N": "7F0408107F", "O": "3E4141413E", "P": "7F09090906", "Q": "3E4151215E", "R": "7F09192946", "S": "4649494931", "T": "01017F0101", "U": "3F4040403F", "V": "1F2040201F", "W": "3F4038403F", "X": "6314081463", "Y": "0708700807", "Z": "6151494543", "a": "2054545478", "b": "7F48444438", "c": "3844444420", "d": "384444487F", "e": "3854545418", "f": "087E090102", "g": "0C5252523E", "h": "7F08040478", "i": "00447D4000", "j": "2040443D00", "k": "7F10284400", "l": "00417F4000", "m": "7C04180478", "n": "7C08040478", "o": "3844444438", "p": "7C14141408", "q": "081414187C", "r": "7C08040408", "s": "4854545420", "t": "043F444020", "u": "3C4040207C", "v": "1C2040201C", "w": "3C4030403C", "x": "4428102844", "y": "0C5050503C", "z": "4464544C44"};
+const COLS = 28*6 - 1, cv = $('dots').querySelector('canvas'), cx = cv.getContext('2d'); let shownBoard = '', shownRows = '';
+$('rows').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pick(b.dataset.v); });
+const line = (a, b) => { b = b || ''; return a.slice(0, 28 - b.length - (b ? 1 : 0)).padEnd(28 - b.length) + b; };
+const board = () => {
+  const big = wideScreen(), n = big ? 3 : 2, wait = failed && !lastOk ? 'Waiting for TfL' : lastOk || demo ? 'No departures listed' : 'Loading', time = new Date().toLocaleTimeString('en-GB', {timeZone: 'Europe/London'}), flip = Math.floor(Date.now()/4000) % 2;
+  const head = (a, b, ids) => { const bad = ids.map(i => [i, status[i]]).filter(x => x[1] && x[1].statusSeverity !== 10); if (!bad.length || !flip) return [line(a, b), 1]; const [id, s] = bad[Math.floor(Date.now()/8000) % bad.length]; return [line((id === 'jubilee' ? 'Jubilee' : id) + ' ' + s.statusSeverityDescription), 2]; };
+  const list = (g, n) => { const o = soon(g).slice(0, n).map(v => [line((g === 'tube' ? (v.dir === 'north' ? 'N ' : 'S ') : LINES[v.dir].route.padEnd(4)) + v.dest, v.eta < Date.now() ? 'Here' : mins(v.eta)), 0, v.key, `${g === 'tube' ? (v.dir === 'north' ? 'Northbound' : 'Southbound') : 'Bus ' + LINES[v.dir].route} to ${v.dest}, ${mins(v.eta)}. Follow on the map`]); if (!o.length) o.push([line(wait)]); while (o.length < n) o.push([line('')]); return o; };
+  const rows = [head('Tube', "St John's Wood", ['jubilee']), ...list('tube', n), head('Bus', 'Eamont Street', ['274']), ...list('bus', n), head('Bus', "St John's Wood", ['13', '113']), ...list('sjwbus', big ? 4 : 3), [line(demo ? 'Demo times' : '', time)]];
+  const W = cv.clientWidth, dpr = Math.min(3, devicePixelRatio || 1), key = W + '' + sel + JSON.stringify(rows); if (key === shownBoard || !W) return; shownBoard = key;
+  const gapR = 2, uR = W/COLS, rk = W + sel + rows.map(x => x[2] ? x[2] + x[3] : '').join(); if (rk !== shownRows) { shownRows = rk; const f = document.activeElement?.dataset?.v; $('rows').innerHTML = rows.map((x, i) => x[2] ? `<button data-v="${esc(x[2])}" aria-pressed="${x[2] === sel}" aria-label="${esc(x[3])}" style="top:${(i*(7+gapR)-1)*uR}px;height:${(7+gapR)*uR}px"></button>` : '').join(''); if (f) $('rows').querySelector(`[data-v="${CSS.escape(f)}"]`)?.focus(); }
+  const u = W/COLS, gap = 2, H = rows.length*(7 + gap) - gap; cv.width = W*dpr; cv.height = H*u*dpr; cv.style.height = H*u + 'px'; cx.scale(dpr, dpr);
+  const dot = (x, y) => { cx.moveTo((x+1)*u, (y+.5)*u); cx.arc((x+.5)*u, (y+.5)*u, u*.44, 0, 7); };
+  cx.fillStyle = '#231a0b'; cx.beginPath(); for (let y = 0; y < H; y++) for (let x = 0; x < COLS; x++) dot(x, y); cx.fill();
+  rows.forEach(([t, head], i) => { cx.fillStyle = head === 2 ? '#ff5a3c' : head ? '#fff1cf' : '#ffb01f'; cx.beginPath(); [...t].forEach((c, k) => { const g = FONT[c] || FONT[' ']; for (let x = 0; x < 5; x++) { const b = parseInt(g.substr(x*2, 2), 16); for (let y = 0; y < 7; y++) if (b >> y & 1) dot(k*6 + x, i*(7 + gap) + y); } }); cx.fill(); });
+};
+board(); setInterval(board, 250);
+daylight(); setInterval(() => daylight(), 60000);
+setInterval(draw, 1000);
+setInterval(() => document.hidden || load(), 20000);
+setInterval(() => document.hidden || demo || loadStatus(), 120000);
+document.addEventListener('visibilitychange', () => document.hidden || load());
+const routes = Promise.allSettled(Object.entries(BUSDIR).map(([k, dir]) => { const m = k.match(/^(\d+)(.+)$/); return get(`/Line/${m[1]}/Route/Sequence/${m[2]}?excludeCrowding=true`).then(d => [dir, d]); })).then(all => {
+  for (const x of all) if (x.status === 'fulfilled') try { roadLine(LINES[x.value[0]], x.value[1]); } catch (e) { console.warn(e); }
+  for (const v of veh.values()) if (v.stops) v.stops = demo ? demoStops(v.dir, v.eta) : [];
+  if (rebuild) rebuild(); const src = map && map.style && map.getSource('bus'); if (src) src.setData(busGeo()); });
+if (location.hash === '#demo') startDemo(); else { loadStatus(); load(); routes.then(load); }
+}
+</script>
+</body>
+</html>
