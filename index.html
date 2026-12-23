@@ -48,7 +48,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
 #rows button{position:absolute;left:-5px;right:-5px;border-radius:4px}#rows button:hover,#rows button[aria-pressed=true]{background:#ffb01f2e}#rows button:focus-visible{outline-color:#fff}
 [hidden]{display:none!important}
 .ctl{position:absolute;top:calc(100% + 14px);right:-5px;width:min(430px,100vw - 24px);display:grid;gap:8px}
-.ctl>div{display:flex;gap:8px;justify-content:flex-end}
+.ctl>div{display:flex;gap:8px;justify-content:flex-start}
 .ctl #lay{display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:4px;border-radius:16px;background:var(--sheet);box-shadow:0 2px 14px #0003}
 .ctl #lay button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:50px;padding:0;border-radius:12px;box-shadow:none;background:none;font-size:13px;line-height:1.1}
 #lay svg{width:20px;height:20px;color:var(--soft);--m:var(--sheet)}
@@ -61,6 +61,7 @@ body.night{--sheet:#1d212b;--ink:#eceae4;--soft:#a9aeb8;--line:#3a404d;--tube:#7
 .theatre .nm{position:absolute;left:0;top:0;margin:0;font-size:13px;line-height:1.1;width:max-content;max-width:112px;white-space:normal;text-wrap:balance;text-align:center}
 .bd.stage{background:var(--k)}
 .show{padding:9px 0;border-top:1px solid var(--line)}.show b{display:block;font-weight:600}.show span{font-size:14px;color:var(--soft)}
+@media(min-width:760px){.ctl>.opt{position:fixed;left:16px;top:78px}}
 /* sheet */
 #sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;background:var(--sheet);border-radius:24px 24px 0 0;box-shadow:0 -4px 24px #0003;padding:14px 18px max(14px,env(safe-area-inset-bottom));max-height:62%;overflow:auto}
 h1,h2{margin:0;font:400 20px/1.15 "Hammersmith One","Hanken Grotesk",sans-serif}
@@ -107,7 +108,7 @@ li span{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-to
   <button id="names" title="Station and stop names">Names off</button>
   <button id="north" aria-label="Turn map to face north"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l5 10H7z" fill="#dc241f"/><path d="M12 22l5-10H7z" fill="#8d9298"/></svg></button>
 </nav>
-<section id="dots" aria-label="Departure board"><div><canvas aria-hidden="true"></canvas><div id="rows"></div></div><div class="ctl"><div id="lay" role="group" aria-label="Places to show on the map"></div><div><button id="fold" aria-expanded="true">Timetable</button><button id="above">Bird's eye view</button></div></div></section>
+<section id="dots" aria-label="Departure board"><div><canvas aria-hidden="true"></canvas><div id="rows"></div></div><div class="ctl"><div id="lay" role="group" aria-label="Places to show on the map"></div><div class="opt"><button id="fold" aria-expanded="true">Timetable</button><button id="above">Bird's eye view</button></div></div></section>
 <main id="sheet" hidden><p id="warn" role="status"></p><div id="body"></div></main>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
