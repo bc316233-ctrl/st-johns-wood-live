@@ -38,13 +38,15 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
 .stn .pill i{color:#ffc44d}
 .bd.two{font-size:12px!important;line-height:1.05;text-align:center}
 #dots{position:absolute;z-index:5;right:16px;top:16px;width:min(430px,calc(100vw - 540px));background:#0b0a08;border-radius:10px;border:5px solid #24262a;box-shadow:0 4px 18px #0006;padding:7px 9px}
-#dots canvas{display:block;width:100%}#dots>div{position:relative}
+#dots canvas{display:block;width:100%}#dots>div:first-child{position:relative}
 #rows button{position:absolute;left:-5px;right:-5px;border-radius:4px}#rows button:hover,#rows button[aria-pressed=true]{background:#ffb01f2e}#rows button:focus-visible{outline-color:#fff}
 .veh .in{pointer-events:auto;cursor:pointer}
 [hidden]{display:none!important}
 .stn.station .pill{background:var(--tube);color:#fff;font-size:14px;padding:3px 11px;border:2px solid #fff;box-shadow:0 1px 5px #0004}
 .west .in{right:-1px;align-items:flex-end}.shop .in{left:-1px;align-items:flex-start}
-#above{position:absolute;top:calc(100% + 14px);right:-5px;min-height:44px;padding:0 17px;border-radius:14px;background:var(--sheet);color:var(--ink);font-weight:600;box-shadow:0 2px 14px #0003;white-space:nowrap}
+.ctl{position:absolute;top:calc(100% + 14px);right:-5px;display:flex;gap:8px}
+.ctl button{min-height:44px;padding:0 16px;border-radius:14px;background:var(--sheet);color:var(--ink);font-weight:600;box-shadow:0 2px 14px #0003;white-space:nowrap}
+#dots.shut{background:none;box-shadow:none;padding:0;height:0;border-width:0}#dots.shut>div:first-child{display:none}#dots.shut .ctl{top:0;right:0}
 body.night{--sheet:#1d212b;--ink:#eceae4;--soft:#a9aeb8;--line:#3a404d;--tube:#7a838a;background:#171b28}
 /* sheet */
 #sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;background:var(--sheet);border-radius:24px 24px 0 0;box-shadow:0 -4px 24px #0003;padding:14px 18px max(14px,env(safe-area-inset-bottom));max-height:62%;overflow:auto}
@@ -93,7 +95,7 @@ li span{display:block;font-weight:400;font-size:14px;color:var(--soft);margin-to
   <button id="names" title="Bus stop names">Names on</button>
   <button id="north" aria-label="Turn map to face north"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l5 10H7z" fill="#dc241f"/><path d="M12 22l5-10H7z" fill="#8d9298"/></svg></button>
 </nav>
-<section id="dots" aria-label="Departure board"><div><canvas aria-hidden="true"></canvas><div id="rows"></div></div><button id="above">Bird's eye view</button></section>
+<section id="dots" aria-label="Departure board"><div><canvas aria-hidden="true"></canvas><div id="rows"></div></div><div class="ctl"><button id="fold" aria-expanded="true">Hide times</button><button id="above">Bird's eye view</button></div></section>
 <main id="sheet" hidden><p id="warn" role="status"></p><div id="body"></div></main>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -304,6 +306,10 @@ const VIEWS = { all: {center: [innerWidth >= 760 ? -0.1680 : -0.1690, 51.5342], 
 let rebuild = null, map, framed = false; const out = k => k === 'all' ? (wideScreen() ? .45 : 1.2) : wideScreen() ? 0 : .6;
 let above = false; try { above = localStorage.getItem('sjw-above') === 'on'; } catch {}
 const tilt = o => above ? {...o, pitch: 0, bearing: 0, zoom: o.zoom - .45} : o;      // bird's eye: straight down, north up
+let shut = false; try { shut = localStorage.getItem('sjw-board') === 'hidden'; } catch {}
+const showFold = () => { $('dots').classList.toggle('shut', shut); $('fold').textContent = shut ? 'Show times' : 'Hide times'; $('fold').setAttribute('aria-expanded', !shut); };
+$('fold').onclick = () => { shut = !shut; showFold(); try { localStorage.setItem('sjw-board', shut ? 'hidden' : 'shown'); } catch {} if (!shut) { shownBoard = ''; board(); } if (!map) return; flying = performance.now() + (still ? 0 : 500); map[still ? 'jumpTo' : 'easeTo']({padding: pad(), duration: 400}); };
+showFold();
 const showAbove = () => $('above').textContent = above ? '3D view' : "Bird's eye view";
 $('above').onclick = () => { above = !above; showAbove(); try { localStorage.setItem('sjw-above', above ? 'on' : 'off'); } catch {} if (!map) return; flying = performance.now() + (still ? 0 : 1300);
   map[still ? 'jumpTo' : 'easeTo']({pitch: above ? 0 : 58, bearing: above ? 0 : -28, zoom: map.getZoom() + (above ? -.45 : .45), duration: 1200}); };
@@ -475,7 +481,7 @@ try {
   map.on('rotate', () => $('north').firstElementChild.style.transform = `rotate(${-map.getBearing()}deg)`);
   $('north').firstElementChild.style.transform = `rotate(${-map.getBearing()}deg)`;
   window.sjw = {gails, daylight, map, veh, LINES, view};
-} catch (e) { console.error(e); $('map').innerHTML = '<p style="padding:90px 24px;max-width:36em">The 3D map cannot run here. If this is a preview inside another app, download the file and open it in Chrome or Safari.</p>'; }
+} catch (e) { console.error(e); $('map').innerHTML = '<p style="padding:90px 24px;max-width:36em">The 3D map needs a browser with 3D graphics (WebGL) turned on. Live times still work.</p>'; }
 
 /* ---------- dot matrix board ---------- */
 const FONT = {" ": "0000000000", "'": "0005030000", "&": "3649552250", ",": "0050300000", "-": "0808080808", ".": "0060600000", "/": "2010080402", ":": "0036360000", "0": "3E5149453E", "1": "00427F4000", "2": "4261514946", "3": "2141454B31", "4": "1814127F10", "5": "2745454539", "6": "3C4A494930", "7": "0171090503", "8": "3649494936", "9": "064949291E", "A": "7E1111117E", "B": "7F49494936", "C": "3E41414122", "D": "7F4141221C", "E": "7F49494941", "F": "7F09090901", "G": "3E4149497A", "H": "7F0808087F", "I": "00417F4100", "J": "2040413F01", "K": "7F08142241", "L": "7F40404040", "M": "7F020C027F", "N": "7F0408107F", "O": "3E4141413E", "P": "7F09090906", "Q": "3E4151215E", "R": "7F09192946", "S": "4649494931", "T": "01017F0101", "U": "3F4040403F", "V": "1F2040201F", "W": "3F4038403F", "X": "6314081463", "Y": "0708700807", "Z": "6151494543", "a": "2054545478", "b": "7F48444438", "c": "3844444420", "d": "384444487F", "e": "3854545418", "f": "087E090102", "g": "0C5252523E", "h": "7F08040478", "i": "00447D4000", "j": "2040443D00", "k": "7F10284400", "l": "00417F4000", "m": "7C04180478", "n": "7C08040478", "o": "3844444438", "p": "7C14141408", "q": "081414187C", "r": "7C08040408", "s": "4854545420", "t": "043F444020", "u": "3C4040207C", "v": "1C2040201C", "w": "3C4030403C", "x": "4428102844", "y": "0C5050503C", "z": "4464544C44"};
